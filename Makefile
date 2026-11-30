@@ -56,3 +56,8 @@ migrate: migrate-local migrate-prod
 
 agent-haki:
 	muse resume 01a22d35-f38d-7da1-8f84-27be811c83c1
+
+push:
+	git add .
+	git commit -m "$(m)"
+	git push
