@@ -25,6 +25,13 @@ export const metadata: Metadata = {
   title: "Department of Software Engineering, FUTO",
   description:
     "Notices, timetables, courses, projects and staff contacts for the Department of Software Engineering, Federal University of Technology Owerri.",
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png" },
+      { url: "/favicon.ico", type: "image/x-icon" },
+    ],
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({
