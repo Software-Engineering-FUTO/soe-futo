@@ -61,3 +61,4 @@ push:
 	git add .
 	git commit -m "$(m)"
 	git push
+#uhm you can run this one with like:  make push m="cleanup" (shortcuts)
