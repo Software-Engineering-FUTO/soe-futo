@@ -1,0 +1,21 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "soe-futo",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-11-27",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference for OpenNext cache/ISR revalidation. Must match "name".
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "soe-futo"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}

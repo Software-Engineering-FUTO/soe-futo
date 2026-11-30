@@ -126,6 +126,9 @@ export function SiteFooter() {
               {item.label}
             </Link>
           ))}
+          <Link href="/privacy" className="text-sm text-white/85 hover:text-gold">
+            Privacy policy
+          </Link>
         </nav>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-white">Contact</p>
