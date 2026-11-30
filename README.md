@@ -1,36 +1,151 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<!--
+| Copyright       | Association of Software Engineering Students (ASES) |
+| Author          | ases                                                |
+| Last changed by | ases                                                |
+-->
 
-## Getting Started
+# SOE-FUTO
 
-First, run the development server:
+Website and student portal for the Department of Software Engineering, Federal University of Technology Owerri.
+
+One codebase serves the public site, the student portal, and the admin dashboard. Status is planning plus demo: see [spec/overview.md](./spec/overview.md). Auth design lives in [spec/auth.md](./spec/auth.md).
+
+## Features
+
+Public site (`app/(marketing)`):
+
+- Landing page, announcements, timetable, courses, project showcase, staff contacts, privacy page.
+- Routes: `/`, `/announcements`, `/timetable`, `/courses/[code]`, `/projects`, `/staff`, `/privacy`.
+
+Student portal (`app/(portal)/portal`):
+
+- Level-specific notices, timetable, and materials after login.
+- Current login at `app/login/page.tsx` is demo-only: any email plus phone signs in a sample student via `lib/demo-session.ts` localStorage. Real auth is not implemented yet.
+
+Admin (`app/(admin)/admin`):
+
+- Basic dashboard shell. `lib/demo-admin.ts` currently treats every visitor as admin. Real roles and audit log are planned.
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Web app | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS 4, shadcn-style `components/ui` |
+| Runtime / package manager | Bun 1.4.2 (`bun@1.4.2` in `package.json`) |
+| Database | PostgreSQL (`students` table) |
+| Hosting | Cloudflare Workers via `@opennextjs/cloudflare` |
+| Config | `wrangler.jsonc`, `open-next.config.ts` |
+
+## Prerequisites
+
+- Bun 1.4.2
+- PostgreSQL, with a `DATABASE_URL` for seed/migrate
+- Wrangler for Cloudflare preview and deploy
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Cloudflare dev path (what `make dev` runs):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+bun run dev:cf
+```
 
-## Learn More
+Other scripts from `package.json`:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+bun run build      # next build
+bun run start      # next start
+bun run lint       # eslint
+bun run preview    # opennext build + wrangler dev
+bun run deploy     # opennext build + wrangler deploy
+bun run cf-typegen # wrangler types -> cloudflare-env.d.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`Makefile` shortcuts:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+make dev           # bun run dev:cf
+make build
+make preview
+make deploy
+make install
+make seed          # seed-prod via lib/seed.ts
+make seed-local    # .dev.vars + lib/seed.ts
+make seed-prod     # .env + lib/seed.ts
+make seed-sql      # psql lib/db/schema.sql + lib/db/seed.sql
+make migrate       # migrate-local + migrate-prod
+make refresh-seed  # regenerate seed data from assets/classlistraw
+```
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+app/(marketing)/  public pages
+app/(portal)/     student portal behind login
+app/(admin)/      admin dashboard
+app/login/        demo login page
+components/       site chrome, shells, ui primitives
+lib/sample-data.ts  demo announcements, timetable, courses
+lib/landing-content.ts
+lib/demo-session.ts demo localStorage session
+lib/demo-admin.ts   demo admin flag
+lib/db/           schema.sql, seed.sql, students.ts, migrate.ts
+lib/seed.ts       driver-agnostic seeder + validation
+assets/classlistraw/  raw 200L.xlsx, 400Lx.pdf class lists
+spec/             overview.md, auth.md
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Database and seed data
+
+`students(id, sn, level, full_name, reg_number)`:
+
+- Level comes from the raw file name (`200L.xlsx` -> `200L`, `400Lx.pdf` -> `400L`).
+- 200L rows carry reg numbers. 400L rows are names only, so `reg_number` is null.
+- Unique key is `(level, sn)`. Reg numbers are kept as text and are not unique in the source.
+
+Validate without touching a database:
+
+```bash
+bun lib/seed.ts --dry-run
+```
+
+Seed with `DATABASE_URL` set (`.env` for prod, `.dev.vars` for local):
+
+```bash
+bun lib/seed.ts
+```
+
+Regenerating from new class lists follows the `CLASSLIST_MSG` rule in the `Makefile`: scan `assets/classlistraw`, normalize rows, rewrite `lib/db/schema.sql`, `lib/db/seed.sql`, and `lib/db/students.ts` with a throwaway script under `/tmp`, extend `KNOWN_LEVELS` only for a genuinely new level, then verify row counts plus `tsc --noEmit`.
+
+## Configuration
+
+- `.env` holds prod `DATABASE_URL` for `seed-prod` and `migrate-prod`.
+- `.dev.vars` holds local bindings for `seed-local` and `migrate-local`.
+- Both are git-ignored. See `.dev.vars` and `.env` examples in the repo root.
+
+## Deployment
+
+The app deploys as a Cloudflare Worker:
+
+1. `bun run build:cf` (OpenNext build into `.open-next/`)
+2. `wrangler deploy` (config in `wrangler.jsonc`)
+
+`next.config.ts` keeps `cacheComponents` off because it is not yet supported on Cloudflare Workers.
+
+## Docs
+
+- [spec/overview.md](./spec/overview.md): problem, users, phases, system design, risks, open questions.
+- [spec/auth.md](./spec/auth.md): class-list-gated signup, email plus password login, cookie sessions, `/mock` plan.
+- [Makefile](./Makefile): seed and migrate workflows.
+
+## Non-goals
+
+Official results, transcripts, fee payments, and the university records system stay out of scope. See overview section 7.
