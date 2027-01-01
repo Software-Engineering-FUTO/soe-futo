@@ -209,8 +209,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            <p className="font-display text-base font-medium">Student portal</p>
-            <Badge variant="secondary" className="rounded-md">
+            <p className="font-display text-base font-medium whitespace-nowrap">Student portal</p>
+            <Badge variant="secondary" className="hidden rounded-md min-[480px]:inline-flex">
               Demo — sample data
             </Badge>
             <div className="ml-auto flex items-center gap-2">
@@ -218,7 +218,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 Sample level
               </span>
               <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
-                <SelectTrigger aria-label="Sample study level (demo)" className="h-10 w-[110px]">
+                <SelectTrigger aria-label="Sample study level (demo)" className="h-10 w-[96px] sm:w-[110px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
