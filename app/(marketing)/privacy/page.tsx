@@ -67,7 +67,23 @@ const SECTIONS = [
       "When the student portal opens, sign-up will be checked against the department class list. The account record is designed to hold only what the portal needs: your name and level from the class list, your registration number for that check, the email address you sign up with, and a securely hashed password — never the password itself.",
       "Email verification codes will be stored only as hashes and will expire quickly. Staying signed in will use cookies that your browser sends back to us: a short-lived session cookie and a rotating refresh cookie (both “HttpOnly”, so page scripts cannot read them), plus a cross-site-request-forgery protection cookie. These are strictly necessary for sign-in; they are not advertising or analytics cookies.",
       "Actions that matter — for example posting a notice, approving content or changing a role — will be recorded in an audit log (who did what, and when) so mistakes and misuse can be traced and undone. The audit log is for accountability, not for monitoring students' reading habits.",
-      "Before accounts open, this page will be updated with the actual database and email providers used, how long each kind of record is kept, and how to delete an account. Account deletion and “log out everywhere” expectations are still being settled with the department; we will not open accounts on a promise this page has not made yet.",
+      "Before accounts open, this page will be updated with the actual database and email providers used and how long each kind of record is kept. We will not open accounts on a promise this page has not made yet.",
+    ],
+  },
+  {
+    id: "notification-emails",
+    heading: "Notification emails (planned, not live)",
+    body: [
+      "When accounts open, MyASES will email you about level notices, dues deadlines, ballot open and close, and submission status changes. Each kind has its own switch in Portal → Settings, and turning one off stops that email — the notice itself still appears in the portal. Official notices are posted on MyASES first; email only links back to them.",
+      "Queued emails are stored with the address they are going to until they are sent or finally fail, then kept as a delivery record. Deleting your account deletes queued and past notification records with it.",
+    ],
+  },
+  {
+    id: "deleting-your-account",
+    heading: "Deleting your account (planned, not live)",
+    body: [
+      "You will be able to delete your account yourself from Portal → Settings, confirmed with your password. Deletion removes your profile, sign-in sessions, verification codes, notice read states, notification choices and queued emails, and replaces your email address and name with a deleted-account marker so you can no longer sign in.",
+      "Two things stay, without identifying you: content you published for the department (for example a notice or material, now shown as from a deleted account) and the audit log of who did what, which keeps an opaque account number rather than your name or email. The department class-list row itself is a department record and is not deleted by deleting your account; ask the department office if that record is wrong.",
     ],
   },
   {
@@ -195,7 +211,17 @@ export default function PrivacyPage() {
             </Link>
             . A named data-protection contact will be published here before
             student accounts open; until then, the department office is the
-            route for privacy questions.
+            route for privacy questions. See also the{" "}
+            <Link
+              href="/terms"
+              className={cn(
+                buttonVariants({ variant: "link" }),
+                "h-auto p-0 text-base",
+              )}
+            >
+              terms of use
+            </Link>
+            .
           </p>
         </section>
       </div>

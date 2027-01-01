@@ -30,6 +30,7 @@ export const PUBLIC_ROUTES = [
   { path: "/staff", changeFrequency: "monthly", priority: 0.6 },
   { path: "/events", changeFrequency: "weekly", priority: 0.6 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
 ] as const;
 
 /** Routes crawlers must never index: gated, auth and API surfaces. */

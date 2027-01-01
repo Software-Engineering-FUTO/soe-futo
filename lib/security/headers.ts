@@ -29,6 +29,8 @@ export function securityHeaders(isProduction: boolean): SecurityHeader[] {
     "font-src 'self' data:",
     `connect-src 'self'${isProduction ? "" : " ws: wss:"}`,
     "media-src 'self'",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -47,6 +49,7 @@ export function securityHeaders(isProduction: boolean): SecurityHeader[] {
     },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+    { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   ];
   if (isProduction) {
     // No `preload`: the final domain is undecided (build plan section 2).
