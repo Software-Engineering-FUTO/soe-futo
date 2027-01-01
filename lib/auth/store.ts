@@ -40,7 +40,7 @@ export interface UserRecord {
   /** Normalized: trimmed, lowercased. */
   email: string;
   phone: string | null;
-  /** Name given at signup; kept for mismatch review, never shown publicly. */
+  /** Seeded class-list name copied at signup; never client-supplied. */
   signupName: string;
   passwordHash: string;
   status: UserStatus;
@@ -121,12 +121,15 @@ export class AuthStoreConflictError extends Error {
 
 export interface AuthStore {
   /**
-   * Earliest class-list row for (level, regNumber), or null. The source
-   * data contains a few duplicated reg numbers; returning the earliest
-   * row deterministically means a second signup for a duplicated number
-   * sees that row already linked and gets the generic reply.
+   * Earliest class-list row for this reg number, or null. Lookup is by
+   * reg number alone: level/name are read from the matched seeded row,
+   * never from client input. The source data contains a few duplicated
+   * reg numbers; returning the earliest row deterministically means a
+   * second signup for a duplicated number sees that row already linked
+   * and gets the generic reply. Rows with no reg number (400L today)
+   * can never match.
    */
-  findStudentByLevelReg(level: string, regNumber: string): Promise<StudentRow | null>;
+  findStudentByRegNumber(regNumber: string): Promise<StudentRow | null>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
   findUserByStudentId(studentId: number): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;

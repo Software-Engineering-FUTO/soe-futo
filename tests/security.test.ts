@@ -26,7 +26,14 @@ import {
 import { authAvailability } from "../lib/security/env.ts";
 import { securityHeaders } from "../lib/security/headers.ts";
 import { FixedWindowRateLimiter } from "../lib/security/rate-limit.ts";
-import { ADMIN_ROLES, authorize, PORTAL_ROLES } from "../lib/security/roles.ts";
+import {
+  ADMIN_ROLES,
+  authorize,
+  canAccessLevelContent,
+  filterLevelContent,
+  PORTAL_ROLES,
+  type Principal,
+} from "../lib/security/roles.ts";
 import {
   createSessionToken,
   verifySessionToken,
@@ -237,4 +244,96 @@ test("security headers lock down framing, sniffing, and origins", () => {
   );
   assert.equal(dev["Strict-Transport-Security"], undefined);
   assert.match(dev["Content-Security-Policy"], /unsafe-eval/);
+});
+
+test("level content gate: own level and All levels only, admin moderates all", () => {
+  const student: Principal = { id: "1", role: "student", status: "active", level: "200L" };
+  assert.equal(canAccessLevelContent(student, "200L"), true);
+  assert.equal(canAccessLevelContent(student, "300L"), false);
+  assert.equal(canAccessLevelContent(student, "All levels"), true);
+  // Unknown/missing/malformed tags fail closed, never widen.
+  for (const tag of ["900L", "200l", "", null, undefined, 200, { level: "200L" }]) {
+    assert.equal(canAccessLevelContent(student, tag), false, String(tag));
+  }
+  // Anonymous, disabled, and forged-role principals see nothing.
+  assert.equal(canAccessLevelContent(null, "All levels"), false);
+  assert.equal(
+    canAccessLevelContent({ ...student, status: "disabled" }, "200L"),
+    false,
+  );
+  const forgedRole = { id: "2", role: "superadmin", status: "active", level: "200L" } as unknown as Principal;
+  assert.equal(canAccessLevelContent(forgedRole, "200L"), false);
+  assert.equal(authorize(forgedRole, PORTAL_ROLES).allowed, false);
+  assert.equal(authorize(forgedRole, ADMIN_ROLES).allowed, false);
+  // A forged level on an otherwise valid principal matches nothing.
+  const forgedLevel: Principal = { id: "3", role: "student", status: "active", level: "900L" };
+  assert.equal(canAccessLevelContent(forgedLevel, "200L"), false);
+  assert.equal(canAccessLevelContent(forgedLevel, "900L"), false);
+  // Staff without a seeded level get All-levels content only (admin aside).
+  const lecturer: Principal = { id: "4", role: "lecturer", status: "active" };
+  assert.equal(canAccessLevelContent(lecturer, "All levels"), true);
+  assert.equal(canAccessLevelContent(lecturer, "200L"), false);
+  const admin: Principal = { id: "5", role: "admin", status: "active" };
+  assert.equal(canAccessLevelContent(admin, "400L"), true);
+  assert.equal(canAccessLevelContent(admin, "900L"), false);
+  // Class rep is still bound to their own level.
+  const rep: Principal = { id: "6", role: "class_rep", status: "active", level: "300L" };
+  assert.equal(canAccessLevelContent(rep, "300L"), true);
+  assert.equal(canAccessLevelContent(rep, "200L"), false);
+
+  const items = [
+    { id: "a", level: "200L" },
+    { id: "b", level: "300L" },
+    { id: "c", level: "All levels" },
+    { id: "d", level: "bogus" },
+  ];
+  assert.deepEqual(
+    filterLevelContent(student, items).map((i) => i.id),
+    ["a", "c"],
+  );
+  assert.deepEqual(filterLevelContent(null, items), []);
+});
+
+test("session tokens with forged role or level claims are rejected", async () => {
+  // Even a correctly signed token (minted before a role/level existed,
+  // or by a buggy issuer) must not produce a widened principal.
+  const { hmacSha256, base64UrlEncode } = await import(
+    "../lib/security/crypto-utils.ts"
+  );
+  async function signed(payload: Record<string, unknown>): Promise<string> {
+    const body = base64UrlEncode(
+      new TextEncoder().encode(JSON.stringify(payload)),
+    );
+    return `${body}.${await hmacSha256(SECRET, body)}`;
+  }
+  const base = { sub: "user-1", status: "active", iat: NOW, exp: NOW + 900 };
+  assert.equal(
+    await verifySessionToken(await signed({ ...base, role: "superadmin" }), SECRET, NOW),
+    null,
+  );
+  assert.equal(
+    await verifySessionToken(
+      await signed({ ...base, role: "student", level: "900L" }),
+      SECRET,
+      NOW,
+    ),
+    null,
+  );
+  assert.equal(
+    await verifySessionToken(
+      await signed({ ...base, role: "student", level: 200 }),
+      SECRET,
+      NOW,
+    ),
+    null,
+  );
+  const ok = await verifySessionToken(
+    await signed({ ...base, role: "student", level: "200L" }),
+    SECRET,
+    NOW,
+  );
+  assert.equal(ok?.level, "200L");
+  // Portal/admin gates on the verified principal, not on claims.
+  assert.equal(authorize(ok, PORTAL_ROLES).allowed, true);
+  assert.equal(authorize(ok, ADMIN_ROLES).allowed, false);
 });

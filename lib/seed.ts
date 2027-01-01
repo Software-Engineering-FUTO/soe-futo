@@ -1,7 +1,7 @@
 /*
  * | Copyright       | Association of Software Engineering Students (ASES) |
  * | Author          | shellhaki                                           |
- * | Last changed by | shellhaki                                           |
+ * | Last changed by | Aboyisalive                                           |
  */
 /**
  * Seed the `students` table from the available class lists.
@@ -19,11 +19,17 @@
  * carry any level in KNOWN_LEVELS, so newly added class lists seed with no
  * code change here.
  *
+ * Privacy: class-list rows are student PII. Logs and errors from this
+ * module carry counts and row positions only — never names or reg
+ * numbers. New seed data must be handled privately (see
+ * docs/DECISIONS_NEEDED.md, "Student seed privacy"); do not commit raw
+ * class lists or regenerated seed files without that decision.
+ *
  * The exported `seedStudents(query)` is driver-agnostic: pass any async
  * function that runs a parameterized query, e.g. a `pg` Pool client or a
  * wrapper around Bun's built-in SQL client.
  */
-import { STUDENTS, type StudentSeedRow } from "./db/students";
+import { STUDENTS, type StudentSeedRow } from "./db/students.ts";
 
 export type { StudentSeedRow };
 export { STUDENTS };
@@ -80,15 +86,20 @@ export async function seedStudents(
 export function validateStudents(rows: readonly FlexibleStudentRow[] = STUDENTS): SeedResult {
   const seen = new Set<string>();
   const levels: Record<string, number> = {};
-  for (const s of rows) {
-    if (!Number.isInteger(s.sn) || s.sn < 1) throw new Error(`bad sn: ${JSON.stringify(s)}`);
+  // Errors name the row position only: echoing the row would put a
+  // student's name/reg number into logs and CI output.
+  for (const [index, s] of rows.entries()) {
+    const where = `seed row ${index + 1}`;
+    if (!Number.isInteger(s.sn) || s.sn < 1) throw new Error(`${where}: bad sn`);
     if (!(KNOWN_LEVELS as readonly string[]).includes(s.level))
-      throw new Error(`bad level (extend KNOWN_LEVELS and the schema CHECK if real): ${JSON.stringify(s)}`);
-    if (!s.fullName || !s.fullName.trim()) throw new Error(`blank name: ${JSON.stringify(s)}`);
+      throw new Error(
+        `${where}: bad level (extend KNOWN_LEVELS and the schema CHECK if real)`,
+      );
+    if (!s.fullName || !s.fullName.trim()) throw new Error(`${where}: blank name`);
     if (s.regNumber !== null && !/^\d{10,11}$/.test(s.regNumber))
-      throw new Error(`bad reg_number: ${JSON.stringify(s)}`);
+      throw new Error(`${where}: bad reg_number`);
     const key = `${s.level}:${s.sn}`;
-    if (seen.has(key)) throw new Error(`duplicate (level, sn): ${key}`);
+    if (seen.has(key)) throw new Error(`${where}: duplicate (level, sn)`);
     seen.add(key);
     levels[s.level] = (levels[s.level] ?? 0) + 1;
   }

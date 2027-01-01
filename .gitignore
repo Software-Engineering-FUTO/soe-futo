@@ -34,6 +34,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# student class-list PII: raw lists and private seed files stay out of git
+# (docs/DECISIONS_NEEDED.md, "Student seed privacy")
+/assets/classlistraw/
+*.private.sql
+*seed-private*
+*classlist*.xlsx
+*classlist*.pdf
+
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
