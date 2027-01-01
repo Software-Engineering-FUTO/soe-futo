@@ -35,28 +35,34 @@ import {
   type TimetableEntry,
 } from "@/lib/sample-data";
 
+type Day = TimetableEntry["day"];
+type DayFilter = Day | "All days";
+
+const DAYS: Day[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
 export default function TimetablePage() {
   const [level, setLevel] = useState<Level>("100L");
+  const [day, setDay] = useState<DayFilter>("All days");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<TimetableEntry | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     return timetable
       .filter(
       (t) =>
         t.level === level &&
+        (day === "All days" || t.day === day) &&
         (!q ||
           t.courseCode.toLowerCase().includes(q) ||
           t.courseTitle.toLowerCase().includes(q)),
       )
       .sort(
         (a, b) =>
-          dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) ||
+          DAYS.indexOf(a.day) - DAYS.indexOf(b.day) ||
           a.start.localeCompare(b.start),
       );
-  }, [level, query]);
+  }, [level, day, query]);
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
@@ -73,10 +79,25 @@ export default function TimetablePage() {
         onValueChange={(v) => setLevel(v as Level)}
         className="w-full"
       >
-        <TabsList className="flex h-auto flex-wrap justify-start">
+        <TabsList aria-label="Filter timetable by level" className="flex h-auto flex-wrap justify-start">
           {LEVELS.map((l) => (
             <TabsTrigger key={l} value={l} className="min-h-10">
               {l}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      <Tabs
+        value={day}
+        onValueChange={(v) => setDay(v as DayFilter)}
+        className="w-full"
+      >
+        <TabsList aria-label="Filter timetable by day" className="grid h-auto w-full grid-cols-3 justify-start group-data-horizontal/tabs:h-auto sm:flex sm:w-fit sm:flex-wrap">
+          <TabsTrigger value="All days" className="min-h-10">All days</TabsTrigger>
+          {DAYS.map((d) => (
+            <TabsTrigger key={d} value={d} className="min-h-10">
+              {d}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -96,7 +117,7 @@ export default function TimetablePage() {
         />
       </div>
 
-      <p aria-live="polite" className="text-sm text-muted-foreground">{rows.length} sample {rows.length === 1 ? "lecture" : "lectures"} for {level}</p>
+      <p aria-live="polite" className="text-sm text-muted-foreground">{rows.length} sample {rows.length === 1 ? "lecture" : "lectures"} for {level} on {day === "All days" ? "all days" : day}</p>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -106,6 +127,7 @@ export default function TimetablePage() {
           onAction={() => {
             setQuery("");
             setLevel("100L");
+            setDay("All days");
           }}
         />
       ) : (
