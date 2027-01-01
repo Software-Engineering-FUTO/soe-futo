@@ -1,3 +1,6 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {

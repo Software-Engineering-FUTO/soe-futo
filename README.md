@@ -1,7 +1,13 @@
 <!--
 | Copyright       | Association of Software Engineering Students (ASES) |
-| Author          | ases                                                |
-| Last changed by | ases                                                |
+| Author          | Aboyisalive                                         |
+| Last changed by | Aboyisalive                                         |
+-->
+
+<!--
+| Copyright       | Association of Software Engineering Students (ASES) |
+| Author          | Aboyisalive                                         |
+| Last changed by | Aboyisalive                                         |
 -->
 
 # SOE-FUTO
@@ -20,11 +26,11 @@ Public site (`app/(marketing)`):
 Student portal (`app/(portal)/portal`):
 
 - Level-specific notices, timetable, and materials after login.
-- Current login at `app/login/page.tsx` is demo-only: any email plus phone signs in a sample student via `lib/demo-session.ts` localStorage. Real auth is not implemented yet.
+- Login/signup are closed (Phase 0): `app/login/page.tsx` and `app/signup/page.tsx` show an honest "accounts not open yet" state and collect no credentials. There is no demo sign-in; real accounts arrive with the class-list-gated signup in `spec/auth.md`.
 
 Admin (`app/(admin)/admin`):
 
-- Basic dashboard shell. `lib/demo-admin.ts` currently treats every visitor as admin. Real roles and audit log are planned.
+- Dashboard shell with sample data, behind the Phase 0 fail-closed admin gate (`proxy.ts` + server-side layout check): anonymous visitors are redirected to the closed login page. Real roles and audit log are planned.
 
 ## Tech stack
 
@@ -91,12 +97,13 @@ make refresh-seed  # regenerate seed data from assets/classlistraw
 app/(marketing)/  public pages
 app/(portal)/     student portal behind login
 app/(admin)/      admin dashboard
-app/login/        demo login page
+app/login/        closed login page (accounts not open yet)
 components/       site chrome, shells, ui primitives
 lib/sample-data.ts  demo announcements, timetable, courses
 lib/landing-content.ts
-lib/demo-session.ts demo localStorage session
-lib/demo-admin.ts   demo admin flag
+lib/demo-portal-data.ts sample portal/admin data (behind the gate)
+lib/security/     Phase 0 gate, session, CSRF, rate-limit primitives
+proxy.ts          edge gate for /portal, /admin, /api
 lib/db/           schema.sql, seed.sql, students.ts, migrate.ts
 lib/seed.ts       driver-agnostic seeder + validation
 assets/classlistraw/  raw 200L.xlsx, 400Lx.pdf class lists

@@ -1,3 +1,6 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
 
 import { Button } from "@/components/ui/button";

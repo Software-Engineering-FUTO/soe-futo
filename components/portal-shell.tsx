@@ -1,14 +1,15 @@
 "use client";
 /*
  * | Copyright       | Association of Software Engineering Students (ASES) |
- * | Author          | Aboyisalive                                           |
- * | Last changed by | Aboyisalive                                           |
+ * | Author          | Aboyisalive                    |
+ * | Last changed by | Aboyisalive                    |
  */
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Menu } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -57,7 +58,10 @@ export function usePortal() {
 
 const NAV = [
   { href: "#today", label: "Today" },
-  { href: "#courses", label: "Courses" },
+  { href: "#notices", label: "Notices" },
+  { href: "#timetable", label: "Timetable" },
+  { href: "#materials", label: "Materials" },
+  { href: "#search", label: "Search" },
   { href: "#profile", label: "Profile" },
 ];
 
@@ -125,6 +129,12 @@ export function PortalShell({
             <p className="text-sm text-muted-foreground">
               Signed in as {viewer.name}
             </p>
+            <Link
+              href="/"
+              className={cn(buttonVariants({ variant: "ghost" }), "h-10")}
+            >
+              View public site
+            </Link>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -179,13 +189,16 @@ export function PortalShell({
                 </nav>
               </SheetContent>
             </Sheet>
-            <p className="font-display text-base font-medium">Student portal</p>
+            <p className="font-display text-base font-medium whitespace-nowrap">Student portal</p>
+            <Badge variant="secondary" className="hidden rounded-md min-[480px]:inline-flex">
+              Demo — sample data
+            </Badge>
             <div className="ml-auto flex items-center gap-2">
               <span className="hidden text-sm text-muted-foreground sm:inline">
-                Level
+                Sample level
               </span>
               <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
-                <SelectTrigger aria-label="Study level" className="h-10 w-[110px]">
+                <SelectTrigger aria-label="Sample study level (demo)" className="h-10 w-[96px] sm:w-[110px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,6 +211,14 @@ export function PortalShell({
               </Select>
             </div>
           </header>
+          <p
+            role="note"
+            className="border-b border-border bg-muted/50 px-4 py-2 text-sm text-muted-foreground md:px-8"
+          >
+            Demo portal behind the Phase 0 gate — sample data only. Access
+            requires a verified session, and nothing here is recorded on a
+            server or changes real records.
+          </p>
           <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
         </div>
       </div>

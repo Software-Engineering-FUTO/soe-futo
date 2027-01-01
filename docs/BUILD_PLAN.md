@@ -1,17 +1,33 @@
 <!--
 | Copyright       | Association of Software Engineering Students (ASES) |
-| Author          | Aboyisalive                                           |
-| Last changed by | Aboyisalive                                           |
+| Author          | Aboyisalive                                         |
+| Last changed by | Aboyisalive                                         |
 -->
 
 # MyASES build plan and gap analysis (Slice C)
 
-Status: Slice C adds **demo UI shells only** on branch
-`feat/myases-modules` (from `main` b895195). There is no backend, no API
-route and no database change in this slice: every new screen says it is a
-demo with sample data and that its actions record nothing. This document
-plans the real build against the MyASES SRS and records where the SRS, the
-overview and the auth spec disagree.
+Status (updated on `feat/myases-integrated`): this branch integrates
+the public-site slice (`feat/myases-public-final`), the portal/admin
+demo shells (`feat/myases-portal-final`, including Slice C
+voting/dues/SIWES/events) and the Phase 0 security slice
+(`feat/myases-phase0-security`). **Security wins where they conflict:**
+the demo login/signup and the `localStorage` demo session
+(`lib/demo-session.ts`) and demo admin flag (`lib/demo-admin.ts`) are
+removed; `/login` and `/signup` are closed with an honest "accounts
+not open yet" state; `/portal/*` and `/admin/*` sit behind the
+fail-closed server-side gate (`proxy.ts` + layouts), so anonymous
+visitors are redirected to the closed login page. Portal/admin/module
+content behind the gate is still **demo UI shells on sample data**,
+labelled as such on every screen; there is no backend, API route,
+database or real account behind it yet. Decisions that gate the real
+build, the database/email/R2 blockers, and the exact next
+implementation order are in `docs/DECISIONS_NEEDED.md`; the Phase 0
+gate itself is documented in `docs/security-foundation.md`. This
+document plans the real build against the MyASES SRS and records where
+the SRS, the overview and the auth spec disagree. The gap table in §1
+describes `main` before these slices plus what each slice added; its
+FR-2/FR-9 rows predate the Phase 0 gate and are superseded by the
+paragraph above.
 
 Sources used here:
 
@@ -35,17 +51,23 @@ State key: **Done shell (sample)** = a real page exists on sample data.
 | FR | Requirement area | State on `main` (before Slice C) | What Slice C added |
 | --- | --- | --- | --- |
 | FR-1 | Public site and department identity (landing, about, staff contacts, showcase listing) | Done shell (sample): marketing pages on `lib/sample-data.ts` / `lib/landing-content.ts` | Nothing (Slice A owns the public site). Portal events reuse the sample events. |
-| FR-2 | Accounts and access: class-list-gated signup, 6-digit email verification, email + password login, HTTP-only cookie sessions with rotating refresh tokens, logout/log-out-everywhere, role checks on every API request, audit log | Sample only: demo login accepts any email + phone and stores a session in `localStorage` (`lib/demo-session.ts`); the portal level switcher is a demo override. No signup, password, verification or server session. `spec/auth.md` designs this stage; nothing is implemented | Nav links only. New pages read the level from `usePortal()` and add no auth. |
-| FR-3 | Portal (login required): home on today's notices + timetable for the student's own level, level/department notices with read states, profile (name from class list, level, contact, skills/links), search across courses/notices/resources with level filter | Done shell (sample) for Today + a read-only sample profile; missing read states, profile editing, skills/links and search | Nothing beyond nav links to the new module pages |
+| FR-2 | Accounts and access: class-list-gated signup, 6-digit email verification, email + password login, HTTP-only cookie sessions with rotating refresh tokens, logout/log-out-everywhere, role checks on every API request, audit log | Sample only: demo login accepts any email + phone and stores a session in `localStorage` (`lib/demo-session.ts`); the portal level switcher is a demo override. No signup, password, verification or server session. `spec/auth.md` designs this stage; nothing is implemented | Slice C: nav links only; module pages read the level from `usePortal()` and add no auth. Portal slice (now integrated): demo `/signup` + `/login` shells shaped like `spec/auth.md` §2/§4 on sample data — code shown on screen, no email sent, password never stored or checked, session still `localStorage`. Still no real auth. |
+| FR-3 | Portal (login required): home on today's notices + timetable for the student's own level, level/department notices with read states, profile (name from class list, level, contact, skills/links), search across courses/notices/resources with level filter | Done shell (sample) for Today + a read-only sample profile; missing read states, profile editing, skills/links and search | Slice C: nav links to the new module pages. Portal slice (now integrated): demo portal sections (today, notices, timetable, materials, search, editable sample profile) on sample data, scoped by the demo level switcher. Read states and real data still missing. |
 | FR-4 | Timetables: weekly lecture, exam and deadline entries per level; class reps post/edit for their own level with admin approve/revert, audit-logged; own level + All-levels by default | Done shell (sample): public + portal timetable on sample lecture entries only; no exam/deadline entry types, no rep editing or approval flow | Nothing |
 | FR-5 | Learning materials: per-course outline, lecturer and downloadable resources; past-questions library searchable by course code with uploader/approval/file metadata; private buckets with signed links; uploads approved before students see them | Partial (sample): course list/detail pages show sample outlines and resource names; no downloads, past-questions library, upload or approval flow | Nothing |
 | FR-6 | E-voting: elections, offices, candidates, per-ballot eligibility, secret ballot, window, turnout, tallies after close, export/audit, anti-abuse | Missing | Demo shell: `/portal/voting` — election list with window, eligibility state and sample turnout; a ballot per office with a review step ending in an explicit "demo only — no vote recorded" state; a level-restricted ineligible-notice example; tallies only for a closed sample election (FR-6.5) |
 | FR-7 | Departmental dues: dues items by level, owed/paid/balance/deadline/status, reference + evidence submission, officer confirmation, receipt, admin reconciliation/export/audit. University/School fees must not appear | Missing | Demo shell: `/portal/dues` — per-level items and totals, owed/pending/confirmed/rejected sample states with reasons and timestamps, a submit-reference form shell (evidence upload disabled, with explanation) ending in a "nothing recorded" notice, and a sample receipt preview for a confirmed payment |
 | FR-8 | Projects showcase, SIWES and final-year project submissions with review status; events list. RSVP later (FR-8.3) | Partial: sample showcase listing and two sample events exist; submissions missing | Demo shells: `/portal/siwes` tracker (submitted → under review → approved / needs changes, with feedback) plus a new-submission form shell; `/portal/events` list extending the sample events, RSVP disabled with the FR-8.3 note |
-| FR-9 | Admin: accounts, roles, content, approvals, audit log | Done shell (sample): admin dashboard with local-state showcase approval, an audit stub, and `lib/demo-admin.ts` treating every visitor as admin | Nothing. Slice C screens only describe the admin/officer duties they preview |
+| FR-9 | Admin: accounts, roles, content, approvals, audit log | Done shell (sample): admin dashboard with local-state showcase approval, an audit stub, and `lib/demo-admin.ts` treating every visitor as admin | Slice C: nothing; its screens only describe the admin/officer duties they preview. Portal slice (now integrated): demo admin with sample accounts/roles, showcase approvals, sample audit log and sample usage — all local state, still no real access control. |
 | FR-10 | Email notifications (dues deadlines, ballot open/close, submission status) | Missing. The only planned email in `spec/auth.md` is the signup verification code, itself unimplemented | Nothing built. Copy on the new screens names the future triggers; §3 lists them per module |
 
 ## 2. What Slice C added
+
+(On `feat/myases-portal-final` these files sit alongside the portal
+slice's demo signup/login/portal/admin shells; the merged
+`components/portal-shell.tsx` carries both the portal section anchors
+and the module nav, plus a persistent demo banner. `docs/DECISIONS_NEEDED.md`
+was added at integration time.)
 
 Files (all carrying the AGENTS.md attribution header as Aboyisalive):
 
@@ -56,7 +78,7 @@ Files (all carrying the AGENTS.md attribution header as Aboyisalive):
 | `app/(portal)/portal/dues/page.tsx` | Dues demo shell (FR-7), scoped by the portal level |
 | `app/(portal)/portal/siwes/page.tsx` | SIWES / final-year project / showcase tracker and form shell (FR-8) |
 | `app/(portal)/portal/events/page.tsx` | Events list with disabled RSVP (FR-8.3) |
-| `components/portal-shell.tsx` | Nav links: Voting, Dues, SIWES & projects, Events (sidebar + mobile sheet), with `aria-current="page"` active state. Existing Today/Courses/Profile anchors unchanged |
+| `components/portal-shell.tsx` | Nav links: Voting, Dues, SIWES & projects, Events (sidebar + mobile sheet), with `aria-current="page"` active state. Portal section anchors kept alongside module links |
 | `docs/BUILD_PLAN.md` | This plan |
 
 Honesty rule applied throughout: every screen is labelled demo/sample,
@@ -389,8 +411,8 @@ Navigation (`components/portal-shell.tsx`):
 
 - [ ] Voting, Dues, SIWES & projects and Events appear in both the
       desktop sidebar and the mobile sheet; the active module carries
-      `aria-current="page"`; Today/Courses/Profile still link to
-      `/portal#today`, `/portal#courses`, `/portal#profile`.
+      `aria-current="page"`; Today/Notices/Timetable/Materials/Search/Profile still link to
+      their `/portal#…` section anchors.
 
 Real-build entry criteria (per module, from §3): server-side role and
 eligibility checks, audit events, the module's email triggers, and —
