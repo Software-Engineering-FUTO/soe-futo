@@ -17,21 +17,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <header className="flex h-16 items-center gap-3 border-b border-border px-4 md:px-8">
         <Link href="/" className="flex items-center gap-2" aria-label="Home">
           <WeekMark />
-          <span className="font-display text-base font-medium">
+          <span className="font-display text-base font-medium whitespace-nowrap">
             SE — FUTO admin
           </span>
         </Link>
-        <Badge variant="secondary" className="rounded-md">
+        <Badge variant="secondary" className="hidden rounded-md sm:inline-flex">
           Demo — no real access control
         </Badge>
         <div className="ml-auto flex items-center gap-1">
           <Link
             href="/portal"
-            className={cn(buttonVariants({ variant: "ghost" }))}
+            className={cn(buttonVariants({ variant: "ghost" }), "whitespace-nowrap")}
           >
             Student portal
           </Link>
-          <Link href="/" className={cn(buttonVariants({ variant: "ghost" }))}>
+          <Link
+            href="/"
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "hidden sm:inline-flex",
+            )}
+          >
             View site
           </Link>
         </div>
