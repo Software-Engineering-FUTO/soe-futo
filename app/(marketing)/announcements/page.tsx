@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
+import { PaginationNav } from "@/components/pagination-nav";
+import { paginate } from "@/lib/pagination";
 import { LEVELS, announcements, type Level } from "@/lib/sample-data";
 
 type Filter = Level | "All levels";
@@ -28,6 +30,7 @@ type Filter = Level | "All levels";
 export default function AnnouncementsPage() {
   const [level, setLevel] = useState<Filter>("All levels");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,6 +43,10 @@ export default function AnnouncementsPage() {
     );
   }, [level, query]);
 
+  // One page of cards at a time keeps this list light on slow
+  // connections as real notices replace the sample set.
+  const paged = paginate(rows, page);
+
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
@@ -50,7 +57,7 @@ export default function AnnouncementsPage() {
         <SampleNote />
       </div>
 
-      <Tabs value={level} onValueChange={(v) => setLevel(v as Filter)} className="w-full">
+      <Tabs value={level} onValueChange={(v) => { setLevel(v as Filter); setPage(1); }} className="w-full">
         <TabsList aria-label="Filter announcements by level" className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="All levels" className="min-h-10">All levels</TabsTrigger>
           {LEVELS.map((l) => (
@@ -62,8 +69,9 @@ export default function AnnouncementsPage() {
       <div className="relative max-w-[640px]">
         <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
+          type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder="Search sample notices"
           aria-label="Search notices"
           className="h-11 pl-9"
@@ -80,11 +88,12 @@ export default function AnnouncementsPage() {
           line="Sample: no notices match this filter."
           actionLabel="Clear search"
           actionHref="/announcements"
-          onAction={() => { setQuery(""); setLevel("All levels"); }}
+          onAction={() => { setQuery(""); setLevel("All levels"); setPage(1); }}
         />
       ) : (
+        <>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((a) => (
+          {paged.items.map((a) => (
             <Card key={a.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex flex-wrap gap-2">
@@ -103,7 +112,11 @@ export default function AnnouncementsPage() {
               <CardContent className="mt-auto flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{a.body}</p>
                 <div>
-                  <Link href={`/announcements/${a.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+                  <Link
+                    href={`/announcements/${a.id}`}
+                    aria-label={`Read notice: ${a.title}`}
+                    className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}
+                  >
                     Read notice
                   </Link>
                 </div>
@@ -111,6 +124,8 @@ export default function AnnouncementsPage() {
             </Card>
           ))}
         </div>
+        <PaginationNav page={paged} label="Announcements" onPageChange={setPage} />
+        </>
       )}
     </div>
   );

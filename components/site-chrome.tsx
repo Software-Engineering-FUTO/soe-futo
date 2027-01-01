@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import Image from "next/image";
 
 const NAV = [
   { href: "/announcements", label: "Announcements" },
@@ -36,14 +36,15 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 h-16 border-b-2 border-primary bg-background">
       <div className="mx-auto flex h-full max-w-[1200px] items-center gap-4 px-4 md:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="MyASES home">
-          <Avatar className="size-8">
-            <AvatarImage
-              src="/logo.png"
-              alt="Department of Software Engineering logo"
-              loading="eager"
-              fetchPriority="high"
-            />
-          </Avatar>
+          <Image
+            src="/logo.png"
+            alt=""
+            width={32}
+            height={32}
+            sizes="32px"
+            priority
+            className="size-8 shrink-0 rounded-full object-cover"
+          />
           <span className="min-w-0 leading-tight">
             <span className="block font-display text-base font-medium">MyASES</span>
             <span className="hidden truncate text-xs text-muted-foreground sm:block">
@@ -161,19 +162,21 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-12 md:grid-cols-3 md:px-8">
         <div className="flex flex-col gap-3">
           <p className="flex items-center gap-2 font-display text-base font-medium text-white">
-            <Avatar className="size-7">
-              <AvatarImage
-                src="/logo.png"
-                alt="Department of Software Engineering logo"
-              />
-            </Avatar>
+            <Image
+              src="/logo.png"
+              alt=""
+              width={28}
+              height={28}
+              sizes="28px"
+              className="size-7 shrink-0 rounded-full object-cover"
+            />
             Dept. of Software Engineering, FUTO
           </p>
           <p className="text-sm text-white/85">
             Notices, timetables, courses, projects and staff contacts in one
             place.
           </p>
-          <p className="w-fit rounded-md border border-gold px-2 py-0.5 text-xs font-medium text-gold">
+          <p className="w-fit rounded-md border border-gold px-2 py-0.5 text-xs font-medium text-gold-on-dark">
             Demo site — sample data, not official notices
           </p>
         </div>
@@ -183,15 +186,15 @@ export function SiteFooter() {
             <Link
               key={item.href}
               href={item.href}
-              className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+              className="flex min-h-11 items-center text-sm text-white/85 hover:text-gold-on-dark focus-visible:outline-2 focus-visible:outline-gold"
             >
               {item.label}
             </Link>
           ))}
-          <Link href="/privacy" className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/privacy" className="flex min-h-11 items-center text-sm text-white/85 hover:text-gold-on-dark focus-visible:outline-2 focus-visible:outline-gold">
             Privacy policy
           </Link>
-          <Link href="/login" className="py-1 text-sm font-medium text-gold hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/login" className="flex min-h-11 items-center text-sm font-medium text-gold-on-dark hover:underline focus-visible:outline-2 focus-visible:outline-gold">
             Student portal / Log in
           </Link>
         </nav>
@@ -201,7 +204,7 @@ export function SiteFooter() {
             Department of Software Engineering, Federal University of
             Technology Owerri.
           </p>
-          <Link href="/staff" className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/staff" className="flex min-h-11 items-center text-sm text-white/85 hover:text-gold-on-dark focus-visible:outline-2 focus-visible:outline-gold">
             Staff contacts and consultation hours
           </Link>
         </div>

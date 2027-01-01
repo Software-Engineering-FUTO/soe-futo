@@ -73,7 +73,7 @@ export default function TimetablePage() {
         onValueChange={(v) => setLevel(v as Level)}
         className="w-full"
       >
-        <TabsList className="flex h-auto flex-wrap justify-start">
+        <TabsList aria-label="Filter timetable by level" className="flex h-auto flex-wrap justify-start">
           {LEVELS.map((l) => (
             <TabsTrigger key={l} value={l} className="min-h-10">
               {l}
@@ -88,6 +88,7 @@ export default function TimetablePage() {
           aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by course code or title"
@@ -126,7 +127,8 @@ export default function TimetablePage() {
                       className="rounded-xl border border-border p-4"
                     >
                       <p className="font-mono text-sm text-muted-foreground">
-                        {row.start}–{row.end} · {row.venue}
+                        <time dateTime={row.start}>{row.start}</time>–
+                        <time dateTime={row.end}>{row.end}</time> · {row.venue}
                       </p>
                       <p className="mt-1 text-base font-medium">
                         <Link
@@ -139,8 +141,8 @@ export default function TimetablePage() {
                       </p>
                       <Button
                         variant="outline"
-                        size="sm"
-                        className="mt-3 h-9"
+                        className="mt-3 h-11 px-4"
+                        aria-label={`Details for ${row.courseCode} on ${row.day}`}
                         onClick={() => setSelected(row)}
                       >
                         Details
@@ -154,13 +156,16 @@ export default function TimetablePage() {
         {/* Desktop: full week table */}
         <div className="hidden overflow-x-auto border border-border md:block">
           <Table>
+            <caption className="sr-only">
+              Sample weekly lectures for {level}
+            </caption>
             <TableHeader>
               <TableRow>
-                <TableHead>Day</TableHead>
-                <TableHead>Time</TableHead>
-                <TableHead>Course</TableHead>
-                <TableHead className="hidden md:table-cell">Venue</TableHead>
-                <TableHead>
+                <TableHead scope="col">Day</TableHead>
+                <TableHead scope="col">Time</TableHead>
+                <TableHead scope="col">Course</TableHead>
+                <TableHead scope="col" className="hidden md:table-cell">Venue</TableHead>
+                <TableHead scope="col">
                   <span className="sr-only">Details</span>
                 </TableHead>
               </TableRow>
@@ -170,7 +175,8 @@ export default function TimetablePage() {
                 <TableRow key={row.id}>
                   <TableCell>{row.day}</TableCell>
                   <TableCell className="font-mono text-sm">
-                    {row.start}–{row.end}
+                    <time dateTime={row.start}>{row.start}</time>–
+                    <time dateTime={row.end}>{row.end}</time>
                   </TableCell>
                   <TableCell>
                     <Link
@@ -187,8 +193,8 @@ export default function TimetablePage() {
                   <TableCell>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-8"
+                      className="h-11 px-4"
+                      aria-label={`Details for ${row.courseCode} on ${row.day}`}
                       onClick={() => setSelected(row)}
                     >
                       View
