@@ -17,12 +17,14 @@ import {
 } from "@/components/ui/card";
 import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
 import { events } from "@/lib/sample-data";
+import { pageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Events — Department of Software Engineering, FUTO (demo)",
   description:
     "Sample department events: hackathons, demo days and seminars. Demo data only.",
-};
+  path: "/events",
+});
 
 export default function EventsPage() {
   const rows = [...events].sort((a, b) => a.date.localeCompare(b.date));

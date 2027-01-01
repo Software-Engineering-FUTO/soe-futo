@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
-import { LEVELS, announcements, type Level } from "@/lib/sample-data";
+import { PaginationNav } from "@/components/pagination-nav";
 import { paginate } from "@/lib/pagination";
+import { LEVELS, announcements, type Level } from "@/lib/sample-data";
 
 type Filter = Level | "All levels";
 
@@ -44,9 +45,11 @@ export default function AnnouncementsPage() {
     );
   }, [level, query]);
 
-  // paginate() clamps the effective page, so a stale page number can never
-  // render an out-of-range slice when the filtered rows shrink.
-  const pagination = paginate(rows, page, PAGE_SIZE);
+  // One page of cards at a time keeps this list light on slow
+  // connections as real notices replace the sample set. paginate()
+  // clamps the effective page, so a stale page number can never render
+  // an out-of-range slice when the filtered rows shrink.
+  const paged = paginate(rows, page, PAGE_SIZE);
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
@@ -70,6 +73,7 @@ export default function AnnouncementsPage() {
       <div className="relative max-w-[640px]">
         <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
+          type="search"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder="Search sample notices"
@@ -93,7 +97,7 @@ export default function AnnouncementsPage() {
       ) : (
         <>
         <div className="grid gap-4 md:grid-cols-2">
-          {pagination.pageItems.map((a) => (
+          {paged.items.map((a) => (
             <Card key={a.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex flex-wrap gap-2">
@@ -112,7 +116,11 @@ export default function AnnouncementsPage() {
               <CardContent className="mt-auto flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{a.body}</p>
                 <div>
-                  <Link href={`/announcements/${a.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+                  <Link
+                    href={`/announcements/${a.id}`}
+                    aria-label={`Read notice: ${a.title}`}
+                    className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}
+                  >
                     Read notice
                   </Link>
                 </div>
@@ -120,44 +128,7 @@ export default function AnnouncementsPage() {
             </Card>
           ))}
         </div>
-        <nav aria-label="Announcements pagination" className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: "outline" }), "h-10 px-3")}
-            aria-label="Go to previous page"
-            disabled={!pagination.hasPreviousPage}
-            onClick={() => setPage(pagination.page - 1)}
-          >
-            Previous
-          </button>
-          {pagination.pageNumbers.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={cn(
-                buttonVariants({ variant: n === pagination.page ? "default" : "outline" }),
-                "h-10 min-w-10 px-3",
-              )}
-              aria-label={`Go to page ${n}`}
-              aria-current={n === pagination.page ? "page" : undefined}
-              onClick={() => setPage(n)}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: "outline" }), "h-10 px-3")}
-            aria-label="Go to next page"
-            disabled={!pagination.hasNextPage}
-            onClick={() => setPage(pagination.page + 1)}
-          >
-            Next
-          </button>
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages}
-          </p>
-        </nav>
+        <PaginationNav page={paged} label="Announcements" onPageChange={setPage} />
         </>
       )}
     </div>

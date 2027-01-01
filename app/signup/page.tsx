@@ -5,9 +5,11 @@
  */
 
 import type { Metadata } from "next";
+import { NOINDEX_METADATA } from "@/lib/site-metadata";
 import { AuthShell, SignupForm } from "@/components/auth-forms";
 
 export const metadata: Metadata = {
+  ...NOINDEX_METADATA,
   title: "Create your account — Software Engineering, FUTO",
   description:
     "Create a MyASES account. Sign-up is checked against the department class list and verified by email.",

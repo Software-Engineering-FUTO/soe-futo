@@ -1,3 +1,9 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
+
 "use client";
 
 import Link from "next/link";
@@ -45,7 +51,7 @@ export function CookieConsent() {
       <Card className="border-primary/25 bg-card">
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center md:p-6">
           <p className="flex-1 text-sm text-foreground">
-            This site uses cookies to keep it working and understand visits.{" "}
+            This site uses no tracking or analytics. We only remember your choice here, in your own browser.{" "}
             <Link
               href="/privacy"
               className={cn(buttonVariants({ variant: "link" }), "h-auto p-0 text-sm")}
@@ -57,11 +63,12 @@ export function CookieConsent() {
             <Button
               type="button"
               variant="outline"
+              className="h-11 px-4"
               onClick={() => choose("declined")}
             >
               Decline
             </Button>
-            <Button type="button" onClick={() => choose("accepted")}>
+            <Button type="button" className="h-11 px-4" onClick={() => choose("accepted")}>
               Accept
             </Button>
           </div>

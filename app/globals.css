@@ -53,6 +53,7 @@
   --color-accent: var(--accent);
   --color-gold-foreground: var(--gold-foreground);
   --color-gold: var(--gold);
+  --color-gold-on-dark: var(--gold-on-dark);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -91,6 +92,10 @@
   --accent: #018829;
   --accent-foreground: #ffffff;
   --gold: #cf9643;
+  /* Gold text on the deep-green bands: #cf9643 there is 2.49:1 (fails
+     WCAG AA); this lighter gold is 4.9:1 on #016e21. --gold itself
+     stays for backgrounds/borders, where dark text sits on it. */
+  --gold-on-dark: #f8dcab;
   --gold-foreground: #111111;
   --success: #1f6b3a;
   --surface-2: #ececec;

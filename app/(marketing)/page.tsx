@@ -18,7 +18,8 @@ import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import Image from "next/image";
+import { pageMetadata } from "@/lib/site-metadata";
 import {
   Card,
   CardContent,
@@ -42,11 +43,12 @@ import {
   landingStaffRoles,
 } from "@/lib/landing-content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "MyASES — Department of Software Engineering, FUTO (demo)",
   description:
     "Demo public site for the Department of Software Engineering, FUTO: sample announcements, timetables, courses, projects, staff and events.",
-};
+  path: "/",
+});
 
 const QUICK_LINKS = [
   { href: "/announcements", label: "Announcements", Icon: Megaphone },
@@ -74,21 +76,22 @@ export default function LandingPage() {
           aria-hidden="true"
         />
         <div className="relative mx-auto flex max-w-[1200px] flex-col items-center gap-6 px-4 py-16 text-center md:px-8 md:py-24">
-          <Avatar className="size-20">
-            <AvatarImage
-              src="/logo.png"
-              alt="Department of Software Engineering logo"
-              loading="eager"
-              fetchPriority="high"
-            />
-          </Avatar>
+          <Image
+            src="/logo.png"
+            alt="Department of Software Engineering logo"
+            width={80}
+            height={80}
+            sizes="80px"
+            priority
+            className="size-20 rounded-full object-cover"
+          />
           <h1 className="max-w-[640px] font-display text-[36px] font-medium leading-[1.05] text-white md:text-display">
             MyASES
           </h1>
           <p className="max-w-[640px] text-lg font-medium text-white/90 md:text-xl">
             Department of Software Engineering, FUTO
           </p>
-          <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold">
+          <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold-on-dark">
             Demo site — everything below is sample data, not official notices
           </p>
           <p className="max-w-[640px] text-lg text-white/85">

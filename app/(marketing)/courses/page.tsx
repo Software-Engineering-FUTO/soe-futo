@@ -58,7 +58,7 @@ export default function CoursesPage() {
         onValueChange={(v) => setLevel(v as Filter)}
         className="w-full"
       >
-        <TabsList className="flex h-auto flex-wrap justify-start">
+        <TabsList aria-label="Filter courses by level" className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="All levels" className="min-h-10">All levels</TabsTrigger>
           {LEVELS.map((l) => (
             <TabsTrigger key={l} value={l} className="min-h-10">
@@ -74,6 +74,7 @@ export default function CoursesPage() {
           aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by course code or title"
