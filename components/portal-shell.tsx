@@ -61,8 +61,17 @@ const NAV = [
   { href: "#notices", label: "Notices" },
   { href: "#timetable", label: "Timetable" },
   { href: "#materials", label: "Materials" },
+  { href: "#past-questions", label: "Past questions" },
   { href: "#search", label: "Search" },
   { href: "#profile", label: "Profile" },
+];
+
+const BOTTOM_NAV = [
+  { href: "#today", label: "Today" },
+  { href: "#notices", label: "Notices" },
+  { href: "#timetable", label: "Timetable" },
+  { href: "#materials", label: "Materials" },
+  { href: "#past-questions", label: "Past Qs" },
 ];
 
 /* Slice C demo module routes (UI shells only — see docs/BUILD_PLAN.md). */
@@ -103,7 +112,7 @@ export function PortalShell({
               href={`/portal${item.href}`}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "justify-start",
+                "min-h-11 justify-start",
               )}
             >
               {item.label}
@@ -118,7 +127,7 @@ export function PortalShell({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   buttonVariants({ variant: active ? "secondary" : "ghost" }),
-                  "justify-start",
+                  "min-h-11 justify-start",
                 )}
               >
                 {item.label}
@@ -131,7 +140,7 @@ export function PortalShell({
             </p>
             <Link
               href="/"
-              className={cn(buttonVariants({ variant: "ghost" }), "h-10")}
+              className={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
             >
               View public site
             </Link>
@@ -143,7 +152,7 @@ export function PortalShell({
               <SheetTrigger
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "icon" }),
-                  "md:hidden",
+                  "size-11 md:hidden",
                 )}
                 aria-label="Open portal menu"
               >
@@ -161,7 +170,7 @@ export function PortalShell({
                       onClick={() => setOpen(false)}
                       className={cn(
                         buttonVariants({ variant: "ghost" }),
-                        "justify-start",
+                        "min-h-11 justify-start",
                       )}
                     >
                       {item.label}
@@ -179,7 +188,7 @@ export function PortalShell({
                           buttonVariants({
                             variant: active ? "secondary" : "ghost",
                           }),
-                          "justify-start",
+                          "min-h-11 justify-start",
                         )}
                       >
                         {item.label}
@@ -197,13 +206,17 @@ export function PortalShell({
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 Sample level
               </span>
-              <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
-                <SelectTrigger aria-label="Sample study level (demo)" className="h-10 w-[96px] sm:w-[110px]">
+              <Select
+                value={level}
+                onValueChange={(v) => setLevel(v as Level)}
+                items={LEVELS.map((l) => ({ value: l, label: l }))}
+              >
+                <SelectTrigger aria-label="Sample study level (demo)" className="min-h-11 w-[96px] sm:w-[110px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {LEVELS.map((l) => (
-                    <SelectItem key={l} value={l}>
+                    <SelectItem className="min-h-11" key={l} value={l}>
                       {l}
                     </SelectItem>
                   ))}
@@ -219,9 +232,28 @@ export function PortalShell({
             requires a verified session, and nothing here is recorded on a
             server or changes real records.
           </p>
-          <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
+          <main className="flex-1 px-4 pt-8 pb-28 md:px-8 md:pb-8">
+            {children}
+          </main>
         </div>
       </div>
+      <nav
+        aria-label="Portal sections"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <ul className="flex">
+          {BOTTOM_NAV.map((item) => (
+            <li key={item.href} className="flex-1">
+              <Link
+                href={`/portal${item.href}`}
+                className="flex min-h-11 items-center justify-center px-1 text-center text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </PortalContext.Provider>
   );
 }

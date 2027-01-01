@@ -278,6 +278,14 @@ export default function SiwesPage() {
                       setType(value as SubmissionType);
                       setDemoNotice(null);
                     }}
+                    items={[
+                      { value: "SIWES", label: "SIWES" },
+                      {
+                        value: "Final-year project",
+                        label: "Final-year project",
+                      },
+                      { value: "Project showcase", label: "Project showcase" },
+                    ]}
                   >
                     <SelectTrigger
                       aria-labelledby="submission-type-label"
