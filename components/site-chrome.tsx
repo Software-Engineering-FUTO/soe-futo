@@ -81,7 +81,7 @@ export function SiteHeader() {
             Log in
           </Link>
           <Link
-            href="/login"
+            href="/signup"
             className={cn(buttonVariants(), "hidden h-10 md:inline-flex")}
           >
             Student portal
@@ -121,7 +121,7 @@ export function SiteHeader() {
                   </Link>
                 ))}
                 <Link
-                  href="/login"
+                  href="/signup"
                   onClick={() => setOpen(false)}
                   className={cn(buttonVariants(), "mt-2 h-11 justify-start")}
                 >
@@ -194,8 +194,11 @@ export function SiteFooter() {
           <Link href="/privacy" className="flex min-h-11 items-center text-sm text-white/85 hover:text-gold-on-dark focus-visible:outline-2 focus-visible:outline-gold">
             Privacy policy
           </Link>
+          <Link href="/signup" className="flex min-h-11 items-center text-sm font-medium text-gold-on-dark hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+            Student portal — create account
+          </Link>
           <Link href="/login" className="flex min-h-11 items-center text-sm font-medium text-gold-on-dark hover:underline focus-visible:outline-2 focus-visible:outline-gold">
-            Student portal / Log in
+            Log in
           </Link>
         </nav>
         <div className="flex flex-col gap-2">

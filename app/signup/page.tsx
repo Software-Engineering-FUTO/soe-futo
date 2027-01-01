@@ -19,7 +19,7 @@ export default function SignupPage() {
   return (
     <AuthShell
       title="Create your account"
-      description="For Software Engineering students on the department class list."
+      description="Enter your registration number to create your account. Your name and level come from the department class list."
     >
       <SignupForm />
     </AuthShell>

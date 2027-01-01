@@ -125,7 +125,7 @@ export default async function LandingPage() {
             student builds.
           </p>
           <div className="flex w-full max-w-[640px] flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Link href="/login" className={cn(buttonVariants(), "h-11 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Student portal</Link>
+            <Link href="/signup" className={cn(buttonVariants(), "h-11 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Student portal</Link>
             <Link href="/login" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white")}>Log in</Link>
             <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>Explore projects</Link>
           </div>
