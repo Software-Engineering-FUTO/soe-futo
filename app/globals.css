@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -122,6 +127,10 @@
   /* Registry card titles use the display face (DESIGN.md type pairing). */
   [data-slot="card-title"] {
     font-family: var(--font-heading);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 

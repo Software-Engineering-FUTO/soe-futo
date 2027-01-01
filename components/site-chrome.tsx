@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 "use client";
 
 import Link from "next/link";
@@ -21,6 +26,7 @@ const NAV = [
   { href: "/courses", label: "Courses" },
   { href: "/projects", label: "Projects" },
   { href: "/staff", label: "Staff" },
+  { href: "/events", label: "Events" },
 ];
 
 export function SiteHeader() {
@@ -29,7 +35,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 h-16 border-b-2 border-primary bg-background">
       <div className="mx-auto flex h-full max-w-[1200px] items-center gap-4 px-4 md:px-8">
-        <Link href="/" className="flex items-center gap-2" aria-label="Home">
+        <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="MyASES home">
           <Avatar className="size-8">
             <AvatarImage
               src="/logo.png"
@@ -38,8 +44,11 @@ export function SiteHeader() {
               fetchPriority="high"
             />
           </Avatar>
-          <span className="font-display text-base font-medium">
-            Software Engineering — FUTO
+          <span className="min-w-0 leading-tight">
+            <span className="block font-display text-base font-medium">MyASES</span>
+            <span className="hidden truncate text-xs text-muted-foreground sm:block">
+              Software Engineering — FUTO
+            </span>
           </span>
         </Link>
         <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Site">
@@ -49,16 +58,33 @@ export function SiteHeader() {
               href={item.href}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                pathname === item.href
+                pathname === item.href || pathname.startsWith(`${item.href}/`)
                   ? "text-accent"
                   : "text-muted-foreground",
               )}
+              aria-current={
+                pathname === item.href || pathname.startsWith(`${item.href}/`)
+                  ? "page"
+                  : undefined
+              }
             >
               {item.label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link
+            href="/login"
+            className={cn(buttonVariants({ variant: "ghost" }), "h-10 px-2 sm:px-3")}
+          >
+            Log in
+          </Link>
+          <Link
+            href="/login"
+            className={cn(buttonVariants(), "hidden h-10 md:inline-flex")}
+          >
+            Student portal
+          </Link>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               className={cn(
@@ -83,10 +109,43 @@ export function SiteHeader() {
                       buttonVariants({ variant: "ghost" }),
                       "justify-start",
                     )}
+                    aria-current={
+                      pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`)
+                        ? "page"
+                        : undefined
+                    }
                   >
                     {item.label}
                   </Link>
                 ))}
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className={cn(buttonVariants(), "mt-2 h-11 justify-start")}
+                >
+                  Student portal
+                </Link>
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "h-11 justify-start",
+                  )}
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/privacy"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "justify-start",
+                  )}
+                >
+                  Privacy policy
+                </Link>
               </nav>
             </SheetContent>
           </Sheet>
@@ -114,6 +173,9 @@ export function SiteFooter() {
             Notices, timetables, courses, projects and staff contacts in one
             place.
           </p>
+          <p className="w-fit rounded-md border border-gold px-2 py-0.5 text-xs font-medium text-gold">
+            Demo site — sample data, not official notices
+          </p>
         </div>
         <nav className="flex flex-col gap-2" aria-label="Footer">
           <p className="text-sm font-medium text-white">Pages</p>
@@ -121,13 +183,16 @@ export function SiteFooter() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm text-white/85 hover:text-gold"
+              className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
             >
               {item.label}
             </Link>
           ))}
-          <Link href="/privacy" className="text-sm text-white/85 hover:text-gold">
+          <Link href="/privacy" className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
             Privacy policy
+          </Link>
+          <Link href="/login" className="py-1 text-sm font-medium text-gold hover:underline focus-visible:outline-2 focus-visible:outline-gold">
+            Student portal / Log in
           </Link>
         </nav>
         <div className="flex flex-col gap-2">
@@ -136,7 +201,7 @@ export function SiteFooter() {
             Department of Software Engineering, Federal University of
             Technology Owerri.
           </p>
-          <Link href="/staff" className="text-sm text-white/85 hover:text-gold">
+          <Link href="/staff" className="py-1 text-sm text-white/85 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
             Staff contacts and consultation hours
           </Link>
         </div>

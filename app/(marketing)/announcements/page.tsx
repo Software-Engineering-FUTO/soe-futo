@@ -1,10 +1,17 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -13,27 +20,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { EmptyState, SampleNote } from "@/components/site-blocks";
-import {
-  LEVELS,
-  announcements,
-  type Announcement,
-  type Level,
-} from "@/lib/sample-data";
+import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
+import { LEVELS, announcements, type Level } from "@/lib/sample-data";
 
 type Filter = Level | "All levels";
 
 export default function AnnouncementsPage() {
   const [level, setLevel] = useState<Filter>("All levels");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Announcement | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -47,7 +41,7 @@ export default function AnnouncementsPage() {
   }, [level, query]);
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-16 md:px-8">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Announcements</h1>
         <p className="text-base text-muted-foreground">
@@ -56,94 +50,68 @@ export default function AnnouncementsPage() {
         <SampleNote />
       </div>
 
-      <Tabs
-        value={level}
-        onValueChange={(v) => setLevel(v as Filter)}
-        className="w-full"
-      >
-        <TabsList className="flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="All levels">All levels</TabsTrigger>
+      <Tabs value={level} onValueChange={(v) => setLevel(v as Filter)} className="w-full">
+        <TabsList aria-label="Filter announcements by level" className="flex h-auto flex-wrap justify-start">
+          <TabsTrigger value="All levels" className="min-h-10">All levels</TabsTrigger>
           {LEVELS.map((l) => (
-            <TabsTrigger key={l} value={l}>
-              {l}
-            </TabsTrigger>
+            <TabsTrigger key={l} value={l} className="min-h-10">{l}</TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
       <div className="relative max-w-[640px]">
-        <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
+        <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search sample notices"
           aria-label="Search notices"
-          className="h-10 pl-9"
+          className="h-11 pl-9"
         />
       </div>
+
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {rows.length} sample {rows.length === 1 ? "notice" : "notices"}
+        {level !== "All levels" ? ` for ${level} (including all-levels notices)` : ""}
+      </p>
 
       {rows.length === 0 ? (
         <EmptyState
           line="Sample: no notices match this filter."
           actionLabel="Clear search"
           actionHref="/announcements"
-          onAction={() => {
-            setQuery("");
-            setLevel("All levels");
-          }}
+          onAction={() => { setQuery(""); setLevel("All levels"); }}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((a) => (
-            <Card key={a.id}>
+            <Card key={a.id} className="flex flex-col">
               <CardHeader>
-                <Badge variant="secondary" className="w-fit rounded-md">
-                  {a.level}
-                </Badge>
-                <CardTitle className="text-lg">{a.title}</CardTitle>
-                <CardDescription>{a.date}</CardDescription>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary" className="w-fit rounded-md">{a.level}</Badge>
+                  <DemoBadge />
+                </div>
+                <CardTitle className="text-lg">
+                  <Link href={`/announcements/${a.id}`} className="underline-offset-4 hover:underline">
+                    {a.title}
+                  </Link>
+                </CardTitle>
+                <CardDescription>
+                  <time dateTime={a.date}>{formatDate(a.date)}</time>
+                </CardDescription>
               </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <p className="text-sm text-muted-foreground">{a.channel}</p>
+              <CardContent className="mt-auto flex flex-col gap-3">
+                <p className="text-sm text-muted-foreground">{a.body}</p>
                 <div>
-                  <Button
-                    variant="outline"
-                    className="h-10"
-                    onClick={() => setSelected(a)}
-                  >
+                  <Link href={`/announcements/${a.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
                     Read notice
-                  </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
-
-      <Sheet open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>
-        <SheetContent>
-          {selected && (
-            <>
-              <SheetHeader>
-                <Badge variant="secondary" className="w-fit rounded-md">
-                  {selected.level}
-                </Badge>
-                <SheetTitle>{selected.title}</SheetTitle>
-                <SheetDescription>{selected.date}</SheetDescription>
-              </SheetHeader>
-              <div className="flex flex-col gap-3 p-4">
-                <p className="text-base">{selected.body}</p>
-                <p className="text-sm text-muted-foreground">
-                  {selected.channel}
-                </p>
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }
