@@ -135,8 +135,7 @@ export function PortalProfile({
           <div>
             <CardTitle className="text-lg">{viewer.name}</CardTitle>
             <CardDescription>
-              Signed-in viewer from the server session (sample level switcher
-              below does not change this).
+              Signed-in viewer from the server session.
             </CardDescription>
           </div>
         </CardHeader>
@@ -162,8 +161,8 @@ export function PortalProfile({
                 <>
                   Class-list level is not on this session.{" "}
                   <span className="text-muted-foreground">
-                    The header sample-level switcher is currently {level} and
-                    is demo-only — it does not set your real level.
+                    Sample content is scoped to {level} until your class-list
+                    level is on your account.
                   </span>
                 </>
               )}

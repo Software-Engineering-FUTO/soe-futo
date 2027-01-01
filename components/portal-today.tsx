@@ -59,10 +59,10 @@ export function PortalToday({
               <div className="flex flex-col items-start gap-3">
                 <p className="text-sm text-muted-foreground">
                   Sample: no {level} lectures on {today}. See the full
-                  timetable below.
+                  timetable page.
                 </p>
                 <Link
-                  href="#timetable"
+                  href="/portal/timetable"
                   className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
                 >
                   View sample timetable
@@ -88,7 +88,7 @@ export function PortalToday({
               ))
             )}
             <Link
-              href="#timetable"
+              href="/portal/timetable"
               className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 w-fit justify-start px-0")}
             >
               Go to timetable
@@ -119,13 +119,13 @@ export function PortalToday({
             })}
             <div className="flex flex-wrap gap-2">
               <Link
-                href="#notices"
+                href="/portal/notices"
                 className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
               >
                 Open notices
               </Link>
               <Link
-                href="#materials"
+                href="/portal/materials"
                 className={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
               >
                 Go to materials

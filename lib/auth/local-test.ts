@@ -15,7 +15,9 @@
  * and email provider are wired. Verification codes are printed to the
  * dev-server console instead of being emailed.
  *
- * Test login:  test@myases.local / MyASES-Test-2027
+ * Test login:  test@myases.local / MyASES-Test-2027 (fake 300L)
+ * Test login:  test100@myases.local / MyASES-Test-2027 (fake 100L,
+ *              for checking level-gated nav such as SIWES)
  * Test signup reg number (fake): 20990000301
  */
 
@@ -32,6 +34,7 @@ import {
 } from "./store.ts";
 
 export const LOCAL_TEST_EMAIL = "test@myases.local";
+export const LOCAL_TEST_100_EMAIL = "test100@myases.local";
 export const LOCAL_TEST_PASSWORD = "MyASES-Test-2027";
 export const LOCAL_TEST_REG_NUMBER = "20990000300";
 export const LOCAL_TEST_SIGNUP_REG_NUMBER = "20990000301";
@@ -62,6 +65,7 @@ class LocalTestStore implements AuthStore {
   students: StudentRow[] = [
     { id: 900300, level: "300L", fullName: "TEST STUDENT", regNumber: LOCAL_TEST_REG_NUMBER },
     { id: 900301, level: "300L", fullName: "TEST SIGNUP STUDENT", regNumber: LOCAL_TEST_SIGNUP_REG_NUMBER },
+    { id: 900100, level: "100L", fullName: "TEST 100L STUDENT", regNumber: "20990000100" },
   ];
   users: UserRecord[] = [
     {
@@ -75,6 +79,20 @@ class LocalTestStore implements AuthStore {
       role: "student",
       level: "300L",
       displayName: "Test Student",
+      createdAt: new Date("2027-01-01T00:00:00Z"),
+      verifiedAt: new Date("2027-01-01T00:00:00Z"),
+    },
+    {
+      id: "local-test-user-100",
+      studentId: 900100,
+      email: LOCAL_TEST_100_EMAIL,
+      phone: null,
+      signupName: "TEST 100L STUDENT",
+      passwordHash: LOCAL_TEST_PASSWORD_HASH,
+      status: "active",
+      role: "student",
+      level: "100L",
+      displayName: "Test 100L Student",
       createdAt: new Date("2027-01-01T00:00:00Z"),
       verifiedAt: new Date("2027-01-01T00:00:00Z"),
     },

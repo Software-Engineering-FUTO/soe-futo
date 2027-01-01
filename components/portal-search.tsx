@@ -11,22 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SampleNote } from "@/components/site-blocks";
-import {
-  searchPortal,
-  type PastQuestion,
-  type PortalSearchLevelFilter,
-} from "@/lib/portal-phase4";
+import { searchPortal, type PastQuestion } from "@/lib/portal-phase4";
 import type { Material } from "@/lib/demo-portal-data";
 import {
-  LEVELS,
   type Announcement,
   type Course,
   type Level,
@@ -54,6 +42,7 @@ function ResultGroup({
 
 export function PortalSearch({
   level,
+  initialQuery = "",
   notices,
   courses,
   materials,
@@ -61,21 +50,28 @@ export function PortalSearch({
   timetable,
 }: {
   level: Level;
+  initialQuery?: string;
   notices: Announcement[];
   courses: Course[];
   materials: Material[];
   pastQuestions: PastQuestion[];
   timetable: TimetableEntry[];
 }) {
-  const [query, setQuery] = useState("");
-  const [levelFilter, setLevelFilter] =
-    useState<PortalSearchLevelFilter>("my-level");
+  const [query, setQuery] = useState(initialQuery);
+  // Keep the box in sync when a new top-bar search lands on this page.
+  const [trackedInitial, setTrackedInitial] = useState(initialQuery);
+  if (trackedInitial !== initialQuery) {
+    setTrackedInitial(initialQuery);
+    setQuery(initialQuery);
+  }
 
   const results = useMemo(
     () =>
       searchPortal({
         query,
-        levelFilter,
+        // General search across content types, scoped to the viewer's
+        // own level (plus all-levels notices).
+        levelFilter: "my-level",
         currentLevel: level,
         notices,
         courses,
@@ -83,20 +79,19 @@ export function PortalSearch({
         pastQuestions,
         timetable,
       }),
-    [query, levelFilter, level, notices, courses, materials, pastQuestions, timetable],
+    [query, level, notices, courses, materials, pastQuestions, timetable],
   );
 
   const hasQuery = query.trim().length > 0;
 
   function clearSearch() {
     setQuery("");
-    setLevelFilter("my-level");
   }
 
   return (
     <section id="search" className="flex scroll-mt-20 flex-col gap-4">
       <h2 className="font-display text-xl font-medium">
-        Sample search
+        Search portal content
       </h2>
       <SampleNote>
         Demo — search covers sample notices, courses, materials, past
@@ -116,46 +111,19 @@ export function PortalSearch({
             className="min-h-11"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="portal-search-level">Search level filter (sample)</Label>
-          <Select
-            value={levelFilter}
-            onValueChange={(value) =>
-              setLevelFilter(value as PortalSearchLevelFilter)
-            }
-            items={[
-              { value: "my-level", label: `My level (${level})` },
-              { value: "all-levels", label: "All levels" },
-              ...LEVELS.map((l) => ({ value: l, label: l })),
-            ]}
-          >
-            <SelectTrigger id="portal-search-level" className="min-h-11 w-[210px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem className="min-h-11" value="my-level">My level ({level})</SelectItem>
-              <SelectItem className="min-h-11" value="all-levels">All levels</SelectItem>
-              {LEVELS.map((l) => (
-                <SelectItem className="min-h-11" key={l} value={l}>
-                  {l}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
       </div>
 
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {hasQuery
           ? `${results.total} sample ${results.total === 1 ? "result" : "results"} for “${query.trim()}” (demo only).`
-          : "Type to search sample portal content at this level."}
+          : "Type above, or use the search box in the top bar, to search sample portal content."}
       </p>
 
       {hasQuery && results.total === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">
-            Sample: no results for “{query.trim()}” at this level filter. Try a
-            course code like SEN201, a shorter word, or all levels.
+            Sample: no results for “{query.trim()}” in {level} content. Try a
+            course code like SEN201 or a shorter word.
           </p>
           <Button
             type="button"
@@ -179,7 +147,7 @@ export function PortalSearch({
                     <Badge variant="outline" className="mr-2 rounded-md">
                       Notice
                     </Badge>
-                    <Link href="#notices" className="inline-flex min-h-11 items-center text-accent underline">
+                    <Link href="/portal/notices" className="inline-flex min-h-11 items-center text-accent underline">
                       {n.title}
                     </Link>{" "}
                     <span className="text-muted-foreground">
@@ -226,7 +194,7 @@ export function PortalSearch({
                     <Badge variant="outline" className="mr-2 rounded-md">
                       {m.kind}
                     </Badge>
-                    <Link href="#materials" className="inline-flex min-h-11 items-center text-accent underline">
+                    <Link href="/portal/materials" className="inline-flex min-h-11 items-center text-accent underline">
                       {m.title}
                     </Link>{" "}
                     <span className="text-muted-foreground">
@@ -251,7 +219,7 @@ export function PortalSearch({
                       Past question
                     </Badge>
                     <Link
-                      href="#past-questions"
+                      href="/portal/past-questions"
                       className="inline-flex min-h-11 items-center text-accent underline"
                     >
                       <span className="font-mono">{pq.courseCode}</span>{" "}
@@ -277,7 +245,7 @@ export function PortalSearch({
                     <Badge variant="outline" className="mr-2 rounded-md">
                       Timetable
                     </Badge>
-                    <Link href="#timetable" className="inline-flex min-h-11 items-center text-accent underline">
+                    <Link href="/portal/timetable" className="inline-flex min-h-11 items-center text-accent underline">
                       {t.day} {t.start}–{t.end} ·{" "}
                       <span className="font-mono">{t.courseCode}</span>{" "}
                       {t.courseTitle}

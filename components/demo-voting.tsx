@@ -130,8 +130,8 @@ export function DemoVoting() {
                     </Badge>
                     <Badge variant="outline" className="w-fit rounded-md">
                       {eligible
-                        ? `Eligible for your sample level (${level})`
-                        : `Not eligible for your sample level (${level})`}
+                        ? `Eligible for your level (${level})`
+                        : `Not eligible for your level (${level})`}
                     </Badge>
                   </div>
                   <CardTitle className="text-lg">{election.title}</CardTitle>
@@ -234,7 +234,7 @@ export function DemoVoting() {
             <div className="flex flex-col gap-4">
               {!eligibleForOpen && (
                 <p className="rounded-lg border border-border p-4 text-sm">
-                  Not eligible for this sample ballot. Your sample level is{" "}
+                  Not eligible for this sample ballot. Your level is{" "}
                   {level}.
                 </p>
               )}
@@ -372,13 +372,13 @@ export function DemoVoting() {
             {eligibleForLevelBallot ? (
               <>
                 <p className="font-medium">
-                  Eligible in this sample: your sample level is{" "}
+                  Eligible in this sample: your level is{" "}
                   {levelElection.eligibility}.
                 </p>
                 <p className="text-muted-foreground">
                   In the real system this check runs when the ballot opens
                   against an active account linked to a class-list row (FR-6).
-                  Change the level in the portal header to see the ineligible
+                  Students in another level see the ineligible
                   wording instead. No ballot is offered in this example
                   section, and nothing is recorded here.
                 </p>
@@ -390,13 +390,13 @@ export function DemoVoting() {
                 </p>
                 <p>
                   This sample ballot is for sample students in{" "}
-                  {levelElection.eligibility} only. Your sample level is{" "}
+                  {levelElection.eligibility} only. Your level is{" "}
                   {level}. No choices are offered to ineligible voters.
                 </p>
                 <p className="text-muted-foreground">
                   This plain notice is the ineligible-voter pattern required
-                  by FR-6. Change the level in the portal header to{" "}
-                  {levelElection.eligibility} to see the eligible wording.
+                  by FR-6. Only {levelElection.eligibility} students see the
+                  eligible wording and a ballot.
                 </p>
               </>
             )}

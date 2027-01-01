@@ -117,7 +117,7 @@ export const elections: Election[] = [
     id: "sample-200l-class-rep-2026",
     title: "Sample: 200L class representative by-election",
     description:
-      "Sample level-restricted ballot. Only sample students currently in 200L are eligible for this one.",
+      "Sample: level-restricted ballot. Only sample students currently in 200L are eligible for this one.",
     status: "open",
     opensAt: "2026-12-01",
     closesAt: "2026-12-08",
