@@ -17,12 +17,10 @@ Sources used here:
 
 - `spec/overview.md` — product overview, phases, roles, non-features (§7).
 - `spec/auth.md` — auth stage specification (nothing implemented yet).
-- MyASES SRS (Google Doc), as read and summarised for this slice on
-  2027-01-01 by Kuro. FR-6 to FR-10 below follow that summary. The full
-  SRS is not in this repo; the working labels for FR-1 to FR-5 are inferred
-  from `spec/overview.md` §5 and the README route list, and their exact
-  numbering should be confirmed against the Google Doc before stakeholder
-  sign-off.
+- MyASES SRS (Google Doc, author shellhaki), read in full for this slice
+  on 2027-01-01. FR-1 to FR-10 below use the SRS's own numbering and
+  titles. The SRS itself is not yet committed to this repo — landing it
+  under `spec/` is a gap in its own right (see §6).
 
 Out of scope (SRS and overview §7 agree): official results, transcripts,
 university/School fees, and a replacement student records system. The FR-7
@@ -37,10 +35,10 @@ State key: **Done shell (sample)** = a real page exists on sample data.
 | FR | Requirement area | State on `main` (before Slice C) | What Slice C added |
 | --- | --- | --- | --- |
 | FR-1 | Public site and department identity (landing, about, staff contacts, showcase listing) | Done shell (sample): marketing pages on `lib/sample-data.ts` / `lib/landing-content.ts` | Nothing (Slice A owns the public site). Portal events reuse the sample events. |
-| FR-2 | Student accounts, portal access and level-specific content | Sample only: demo login accepts any email + phone and stores a session in `localStorage` (`lib/demo-session.ts`); the portal level switcher is a demo override. No password, no server session | Nav links only. New pages read the level from `usePortal()` and add no auth. |
-| FR-3 | Announcements, timetable and calendar, filtered by level | Done shell (sample): portal Today section, announcements and timetable pages | Nothing |
-| FR-4 | Course outlines, pages and materials | Done shell (sample): course list/detail on sample outlines; no real materials library yet | Nothing |
-| FR-5 | Profiles (student/staff), "Meet the software engineers" | Sample only: a read-only sample profile section in the portal, sample staff contacts; no profile editing | Nothing directly. The SIWES tracker previews the showcase-submission half of FR-8. |
+| FR-2 | Accounts and access: class-list-gated signup, 6-digit email verification, email + password login, HTTP-only cookie sessions with rotating refresh tokens, logout/log-out-everywhere, role checks on every API request, audit log | Sample only: demo login accepts any email + phone and stores a session in `localStorage` (`lib/demo-session.ts`); the portal level switcher is a demo override. No signup, password, verification or server session. `spec/auth.md` designs this stage; nothing is implemented | Nav links only. New pages read the level from `usePortal()` and add no auth. |
+| FR-3 | Portal (login required): home on today's notices + timetable for the student's own level, level/department notices with read states, profile (name from class list, level, contact, skills/links), search across courses/notices/resources with level filter | Done shell (sample) for Today + a read-only sample profile; missing read states, profile editing, skills/links and search | Nothing beyond nav links to the new module pages |
+| FR-4 | Timetables: weekly lecture, exam and deadline entries per level; class reps post/edit for their own level with admin approve/revert, audit-logged; own level + All-levels by default | Done shell (sample): public + portal timetable on sample lecture entries only; no exam/deadline entry types, no rep editing or approval flow | Nothing |
+| FR-5 | Learning materials: per-course outline, lecturer and downloadable resources; past-questions library searchable by course code with uploader/approval/file metadata; private buckets with signed links; uploads approved before students see them | Partial (sample): course list/detail pages show sample outlines and resource names; no downloads, past-questions library, upload or approval flow | Nothing |
 | FR-6 | E-voting: elections, offices, candidates, per-ballot eligibility, secret ballot, window, turnout, tallies after close, export/audit, anti-abuse | Missing | Demo shell: `/portal/voting` — election list with window, eligibility state and sample turnout; a ballot per office with a review step ending in an explicit "demo only — no vote recorded" state; a level-restricted ineligible-notice example; tallies only for a closed sample election (FR-6.5) |
 | FR-7 | Departmental dues: dues items by level, owed/paid/balance/deadline/status, reference + evidence submission, officer confirmation, receipt, admin reconciliation/export/audit. University/School fees must not appear | Missing | Demo shell: `/portal/dues` — per-level items and totals, owed/pending/confirmed/rejected sample states with reasons and timestamps, a submit-reference form shell (evidence upload disabled, with explanation) ending in a "nothing recorded" notice, and a sample receipt preview for a confirmed payment |
 | FR-8 | Projects showcase, SIWES and final-year project submissions with review status; events list. RSVP later (FR-8.3) | Partial: sample showcase listing and two sample events exist; submissions missing | Demo shells: `/portal/siwes` tracker (submitted → under review → approved / needs changes, with feedback) plus a new-submission form shell; `/portal/events` list extending the sample events, RSVP disabled with the FR-8.3 note |
@@ -252,10 +250,10 @@ the real pages by accident.
 
 ## 5. Open decisions
 
-From SRS §9 (as summarised for this slice) and `spec/auth.md` §10:
+From SRS §9 and `spec/auth.md` §10:
 
-1. Domain: university subdomain vs the tentative "Ases.com" (overview
-   §14/§15).
+1. Domain: department address under the university domain vs a
+   MyASES-owned domain (SRS §9; overview §14/§15 still says "Ases.com").
 2. The Ases hub plug: link, embed or shared login.
 3. Password policy floor and session lifetimes (auth proposes 15-minute
    sessions with 30-day rotating refresh).
