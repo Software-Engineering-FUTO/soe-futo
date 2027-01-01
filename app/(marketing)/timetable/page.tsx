@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import Link from "next/link";
 import { EmptyState, SampleNote } from "@/components/site-blocks";
 import {
   LEVELS,
@@ -36,13 +37,20 @@ export default function TimetablePage() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return timetable.filter(
+    const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    return timetable
+      .filter(
       (t) =>
         t.level === level &&
         (!q ||
           t.courseCode.toLowerCase().includes(q) ||
           t.courseTitle.toLowerCase().includes(q)),
-    );
+      )
+      .sort(
+        (a, b) =>
+          dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) ||
+          a.start.localeCompare(b.start),
+      );
   }, [level, query]);
 
   return (
@@ -94,7 +102,50 @@ export default function TimetablePage() {
           }}
         />
       ) : (
-        <div className="overflow-x-auto border border-border">
+        <>
+        {/* Mobile: day-grouped touch cards, no sideways table scroll */}
+        <div className="flex flex-col gap-6 md:hidden">
+          {[...new Set(rows.map((r) => r.day))].map((day) => (
+            <section key={day} aria-label={`${day} lectures`}>
+              <h2 className="mb-2 font-display text-lg font-medium text-[#016e21]">
+                {day}
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {rows
+                  .filter((r) => r.day === day)
+                  .map((row) => (
+                    <li
+                      key={row.id}
+                      className="rounded-xl border border-border p-4"
+                    >
+                      <p className="font-mono text-sm text-muted-foreground">
+                        {row.start}–{row.end} · {row.venue}
+                      </p>
+                      <p className="mt-1 text-base font-medium">
+                        <Link
+                          href={`/courses/${row.courseCode}`}
+                          className="font-mono text-accent underline-offset-4 hover:underline"
+                        >
+                          {row.courseCode}
+                        </Link>{" "}
+                        {row.courseTitle}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 h-9"
+                        onClick={() => setSelected(row)}
+                      >
+                        Details
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        {/* Desktop: full week table */}
+        <div className="hidden overflow-x-auto border border-border md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -115,7 +166,12 @@ export default function TimetablePage() {
                     {row.start}–{row.end}
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono text-sm">{row.courseCode}</span>{" "}
+                    <Link
+                      href={`/courses/${row.courseCode}`}
+                      className="font-mono text-sm text-accent underline-offset-4 hover:underline"
+                    >
+                      {row.courseCode}
+                    </Link>{" "}
                     {row.courseTitle}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
@@ -136,6 +192,7 @@ export default function TimetablePage() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
 
       <Sheet open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>

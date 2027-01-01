@@ -85,7 +85,15 @@ export default function StaffPage() {
                 </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-1 text-sm">
-                <p>{s.email}</p>
+                <p>
+                  <a
+                    href={`mailto:${s.email}`}
+                    className="text-accent underline-offset-4 hover:underline"
+                  >
+                    {s.email}
+                  </a>{" "}
+                  <span className="text-muted-foreground">(sample address)</span>
+                </p>
                 <p className="text-muted-foreground">{s.office}</p>
                 <p className="text-muted-foreground">{s.hours}</p>
               </CardContent>

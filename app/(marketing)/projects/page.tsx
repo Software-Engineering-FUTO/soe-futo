@@ -88,12 +88,14 @@ export default function ProjectsPage() {
                   </Badge>
                   <Link
                     href={p.repo}
+                    target="_blank"
+                    rel="noreferrer"
                     className={cn(
                       buttonVariants({ variant: "outline" }),
                       "h-10",
                     )}
                   >
-                    Repo link
+                    Sample repo link
                   </Link>
                 </div>
               </CardContent>
