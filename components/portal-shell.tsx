@@ -80,6 +80,7 @@ const MODULE_NAV = [
   { href: "/portal/dues", label: "Dues" },
   { href: "/portal/siwes", label: "SIWES & projects" },
   { href: "/portal/events", label: "Events" },
+  { href: "/portal/settings", label: "Settings" },
 ];
 
 export function PortalShell({
@@ -100,6 +101,12 @@ export function PortalShell({
 
   return (
     <PortalContext.Provider value={{ viewer, level, setLevel }}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:px-4 focus:py-2 focus:text-base focus:font-medium"
+      >
+        Skip to content
+      </a>
       <div className="flex min-h-full flex-1">
         <aside className="hidden w-[240px] shrink-0 flex-col gap-1 border-r border-border p-4 md:flex">
           <p className="flex items-center gap-2 px-2 py-2 font-display text-sm font-medium">
@@ -232,7 +239,11 @@ export function PortalShell({
             requires a verified session, and nothing here is recorded on a
             server or changes real records.
           </p>
-          <main className="flex-1 px-4 pt-8 pb-28 md:px-8 md:pb-8">
+          <main
+            id="main"
+            tabIndex={-1}
+            className="flex-1 px-4 pt-8 pb-28 outline-none md:px-8 md:pb-8"
+          >
             {children}
           </main>
         </div>

@@ -133,7 +133,15 @@
   [data-slot="card-title"] {
     font-family: var(--font-heading);
   }
-  a:focus-visible {
+  /* Visible keyboard focus on every interactive element, not only
+     links (Phase 10 a11y pass). Components may add their own ring;
+     this is the floor nobody falls below. */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
@@ -154,6 +162,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .reveal {
     animation: section-enter 240ms ease-out both;
+  }
+}
+
+/* Reduced motion: no reveal/enter animation, no smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

@@ -18,4 +18,10 @@
 	"observability": {
 		"enabled": true
 	}
+	// Phase 9 notification worker: enable ONLY together with a
+	// scheduled() handler in a custom worker entry wrapping the
+	// OpenNext handler. The stock .open-next/worker.js exports no
+	// scheduled handler, so an active trigger today would error every
+	// 15 minutes and send nothing. See docs/notifications.md.
+	// "triggers": { "crons": ["*/15 * * * *"] }
 }
