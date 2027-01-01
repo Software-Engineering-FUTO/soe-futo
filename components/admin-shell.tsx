@@ -42,6 +42,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
       </header>
+      <p
+        role="note"
+        className="border-b border-border bg-muted/50 px-4 py-2 text-sm text-muted-foreground md:px-8"
+      >
+        Demo admin — sample data only, with no real access control: anyone
+        can open this page in the prototype. Nothing here reads or changes
+        real accounts or records.
+      </p>
       <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
     </div>
   );

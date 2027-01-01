@@ -8,7 +8,7 @@
 // so on every portal screen.
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Menu } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -64,8 +64,17 @@ const NAV = [
   { href: "#profile", label: "Profile" },
 ];
 
+/* Slice C demo module routes (UI shells only — see docs/BUILD_PLAN.md). */
+const MODULE_NAV = [
+  { href: "/portal/voting", label: "Voting" },
+  { href: "/portal/dues", label: "Dues" },
+  { href: "/portal/siwes", label: "SIWES & projects" },
+  { href: "/portal/events", label: "Events" },
+];
+
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [stored] = useState(() => {
     const s = getSession();
     return { session: s, level: s?.level ?? ("200L" as Level) };
@@ -96,17 +105,37 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
-  const navLinks = (onNavigate?: () => void) =>
-    NAV.map((item) => (
-      <Link
-        key={item.href}
-        href={`/portal${item.href}`}
-        onClick={onNavigate}
-        className={cn(buttonVariants({ variant: "ghost" }), "justify-start")}
-      >
-        {item.label}
-      </Link>
-    ));
+  const navLinks = (onNavigate?: () => void) => (
+    <>
+      {NAV.map((item) => (
+        <Link
+          key={item.href}
+          href={`/portal${item.href}`}
+          onClick={onNavigate}
+          className={cn(buttonVariants({ variant: "ghost" }), "justify-start")}
+        >
+          {item.label}
+        </Link>
+      ))}
+      {MODULE_NAV.map((item) => {
+        const active = pathname === item.href;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              buttonVariants({ variant: active ? "secondary" : "ghost" }),
+              "justify-start",
+            )}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
 
   return (
     <PortalContext.Provider value={{ session, level, setLevel, updateSession }}>
@@ -182,14 +211,14 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </Sheet>
             <p className="font-display text-base font-medium">Student portal</p>
             <Badge variant="secondary" className="rounded-md">
-              Demo
+              Demo — sample data
             </Badge>
             <div className="ml-auto flex items-center gap-2">
               <span className="hidden text-sm text-muted-foreground sm:inline">
-                Level
+                Sample level
               </span>
               <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
-                <SelectTrigger aria-label="Study level" className="h-10 w-[110px]">
+                <SelectTrigger aria-label="Sample study level (demo)" className="h-10 w-[110px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,6 +231,14 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </Select>
             </div>
           </header>
+          <p
+            role="note"
+            className="border-b border-border bg-muted/50 px-4 py-2 text-sm text-muted-foreground md:px-8"
+          >
+            Demo portal — sample account and sample data only. This is not
+            real login or authentication, and nothing here is recorded on a
+            server or changes real records.
+          </p>
           <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
         </div>
       </div>
