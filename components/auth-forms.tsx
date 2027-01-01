@@ -16,8 +16,10 @@
  *   HTTP-only cookies set by the API. The only stored value is the email
  *   the student just typed, kept in sessionStorage so the verify page can
  *   prefill it without putting PII in a URL.
- * - 400L is not offered: signup stays closed for 400L until registration
- *   numbers are backfilled onto the class list (spec/auth.md section 6).
+ * - The form asks for a registration number only: name and level are
+ *   taken from the seeded class-list row on the server, never typed in
+ *   here. 400L signup stays closed until registration numbers are
+ *   backfilled and the server flag opens it (spec/auth.md section 6).
  */
 
 "use client";
@@ -33,7 +35,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ChevronDown,
   CircleCheck,
   Eye,
   EyeOff,
@@ -62,8 +63,6 @@ const NETWORK_ERROR =
 const RATE_LIMITED = "Too many attempts. Wait a little, then try again.";
 
 const VERIFY_EMAIL_KEY = "myases-verify-email";
-const LEVELS = ["100L", "200L", "300L"] as const;
-
 type ApiResult = {
   status: number;
   message?: string;
@@ -320,7 +319,7 @@ export function AuthShell({
             </div>
             <ol className="flex flex-col gap-3 text-sm">
               {[
-                "Sign up with your level and registration number",
+                "Sign up with your registration number",
                 "Enter the 6-digit code sent to your email",
                 "Log in with your email and password",
               ].map((step, i) => (
@@ -473,13 +472,11 @@ export function LoginForm() {
 /* ------------------------------------------------------------------ */
 
 type SignupErrors = Partial<
-  Record<"level" | "regNumber" | "fullName" | "email" | "phone" | "password", string>
+  Record<"regNumber" | "email" | "phone" | "password", string>
 >;
 
 export function SignupForm() {
-  const [level, setLevel] = useState("");
   const [regNumber, setRegNumber] = useState("");
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -492,11 +489,9 @@ export function SignupForm() {
     e.preventDefault();
     if (pending) return;
     const next: SignupErrors = {
-      level: level ? undefined : "Select your level.",
       regNumber: regNumber.trim()
         ? undefined
         : "Enter your registration number.",
-      fullName: fullName.trim() ? undefined : "Enter your full name.",
       email: emailError(email),
       password:
         password.length >= 10
@@ -510,9 +505,7 @@ export function SignupForm() {
     setNotice(null);
     try {
       const body: Record<string, string> = {
-        level,
         regNumber: regNumber.trim(),
-        fullName: fullName.trim(),
         email: email.trim(),
         password,
       };
@@ -569,80 +562,29 @@ export function SignupForm() {
       {notice ? <NoticeBox notice={notice} /> : null}
 
       <p className="text-sm text-muted-foreground">
-        Sign-up only works if your level and registration number are on the
-        department class list. 400L sign-up is closed for now — it opens once
-        400L registration numbers are on the list.
+        Sign-up only works if your registration number is on the department
+        class list — your name and level come from that list, so there is
+        nothing to select or spell here. 400L sign-up is closed for now.
       </p>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="signup-level" label="Level" error={errors.level}>
-          <div className="relative">
-            <select
-              id="signup-level"
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              disabled={pending}
-              aria-invalid={errors.level ? true : undefined}
-              aria-describedby={describedBy(
-                "signup-level",
-                undefined,
-                errors.level,
-              )}
-              className="h-11 w-full min-w-0 appearance-none rounded-lg border border-input bg-transparent px-3 pr-10 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
-            >
-              <option value="" disabled>
-                Select level
-              </option>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute top-1/2 right-3 size-4.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </div>
-        </Field>
-
-        <Field
-          id="signup-reg"
-          label="Registration number"
-          error={errors.regNumber}
-        >
-          <Input
-            id="signup-reg"
-            type="text"
-            autoComplete="off"
-            inputMode="numeric"
-            value={regNumber}
-            onChange={(e) => setRegNumber(e.target.value)}
-            disabled={pending}
-            aria-invalid={errors.regNumber ? true : undefined}
-            aria-describedby={describedBy(
-              "signup-reg",
-              undefined,
-              errors.regNumber,
-            )}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-
-      <Field id="signup-name" label="Full name" error={errors.fullName}>
+      <Field
+        id="signup-reg"
+        label="Registration number"
+        error={errors.regNumber}
+      >
         <Input
-          id="signup-name"
+          id="signup-reg"
           type="text"
-          autoComplete="name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          autoComplete="off"
+          inputMode="numeric"
+          value={regNumber}
+          onChange={(e) => setRegNumber(e.target.value)}
           disabled={pending}
-          aria-invalid={errors.fullName ? true : undefined}
+          aria-invalid={errors.regNumber ? true : undefined}
           aria-describedby={describedBy(
-            "signup-name",
+            "signup-reg",
             undefined,
-            errors.fullName,
+            errors.regNumber,
           )}
           className={inputClass}
         />

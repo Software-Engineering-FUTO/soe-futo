@@ -231,3 +231,69 @@ are still open.
     on throttled networks, accessibility pass, privacy/terms review,
     right-to-delete tested end to end, acceptance targets measured
     (100L–300L pilot).
+
+
+## Phase 4 slice C — reg-seed signup hardening (2027-01-01)
+
+Implemented on `feat/myases-phase4-hardening` (base Phase 3 public):
+
+- **Signup is reg-number-only.** The client sends reg number, email,
+  optional phone, and password. The server requires the reg number to
+  exist in the seeded `students` table and derives level and name from
+  that row; `level`/`fullName`/`role` in the request body are rejected
+  as unknown fields, and the service ignores them even if called
+  directly. Display name and `users.signup_name` are the seeded name.
+- **Anti-enumeration.** Unknown reg number, already-linked row, email
+  already registered, conflict race, and closed level all return the
+  one generic accepted reply, send no mail, and create no user. Audit
+  events record the outcome (and derived level where a row matched)
+  only — never reg number, email, or student name.
+- **400L stays closed** by default even if a 400L row gains a reg
+  number; opening needs `AUTH_400L_SIGNUP_ENABLED=true` deliberately.
+  Duplicated reg numbers resolve deterministically to the earliest
+  seeded row, so a second signup for one is already-linked/generic.
+- **Level-content gate.** `canAccessLevelContent` /
+  `filterLevelContent` in `lib/security/roles.ts` are the server-side
+  helper for level-specific portal content: own seeded level or
+  "All levels"; `admin` moderates every level; anonymous, disabled,
+  forged-role, and forged/unknown-level principals fail closed, as do
+  unknown content tags. Session tokens carrying an unknown role or
+  level claim are rejected at verification. Real portal pages must call
+  this with the verified principal; the demo level switcher remains a
+  sample-data view filter, not authorization.
+- **Open decision — staff cross-level access.** Lecturer and
+  dues-officer principals currently get "All levels" content only
+  (admin excepted). Decide whether lecturers/dues officers need
+  cross-level read access before wiring real level content to them.
+
+### Student seed privacy — decision needed (history exposure)
+
+Counts only, verified 2027-01-01: the seeded class list in this repo
+holds 468 rows (299 at 200L, all with reg numbers; 169 at 400L, none
+with reg numbers), with 6 duplicated reg-number values. The seed files
+(`lib/db/students.ts`, `lib/db/seed.sql`) contain student names and reg
+numbers and are already in git history, so anyone with a clone of that
+history has them. This slice adds no student PII to new commits or logs
+(test fixtures are synthetic; seed validation errors and logs carry
+counts/row positions only; raw class lists and private seed files are
+gitignored), but it deliberately does **not** rewrite history.
+
+A decision is needed from the repo owners, with the options:
+
+1. **Accept and restrict.** Confirm the repo is private, audit who has
+   access, and treat the seed files as restricted PII. No history
+   change; future seed updates keep names/reg numbers in-repo only if
+   that access list is acceptable.
+2. **Purge and go private-seed.** Move seed data out of git (private
+   storage / deployment secret / direct DB load), remove the files from
+   HEAD, rewrite history to purge them, force-push, and have every
+   clone re-clone. This is disruptive and does not recall copies
+   already cloned or forked.
+3. **Split.** Keep schema/migrations in git, keep only counts or
+   synthetic fixtures in-repo, and load the real seed from private
+   storage at deploy time — combined with option 1 or 2 for history.
+
+Private seed handling until that decision: raw class-list files stay
+outside the repo (gitignored patterns in `.gitignore`), regenerated
+seed files are not committed, seed/validation output is counts-only,
+and no names or reg numbers go into commits, logs, issues, or chat.

@@ -35,10 +35,10 @@ const PASSWORD = "correct horse battery";
 
 class FakeStore implements AuthStore {
   students: StudentRow[] = [
-    { id: 1, level: "200L", fullName: "ADA STUDENT", regNumber: "20251498992" },
-    { id: 2, level: "200L", fullName: "BOLA STUDENT", regNumber: "20251577952" },
+    { id: 1, level: "200L", fullName: "ADA STUDENT", regNumber: "20990000001" },
+    { id: 2, level: "200L", fullName: "BOLA STUDENT", regNumber: "20990000002" },
     { id: 3, level: "400L", fullName: "FINAL YEAR", regNumber: null },
-    { id: 4, level: "400L", fullName: "FINAL WITH REG", regNumber: "20211498992" },
+    { id: 4, level: "400L", fullName: "FINAL WITH REG", regNumber: "20990000004" },
   ];
   users: UserRecord[] = [];
   codes: EmailCodeRecord[] = [];
@@ -46,10 +46,10 @@ class FakeStore implements AuthStore {
   audit: AuditEvent[] = [];
   private seq = 0;
 
-  async findStudentByLevelReg(level: string, regNumber: string) {
+  async findStudentByRegNumber(regNumber: string) {
     return (
       this.students
-        .filter((s) => s.level === level && s.regNumber === regNumber)
+        .filter((s) => s.regNumber === regNumber)
         .sort((a, b) => a.id - b.id)[0] ?? null
     );
   }
@@ -205,9 +205,7 @@ function harness(config: { allow400LSignup?: boolean } = {}) {
 }
 
 const signupInput: SignupInput = {
-  level: "200L",
-  regNumber: "20251498992",
-  fullName: "Ada Student",
+  regNumber: "20990000001",
   email: "ada@example.com",
   password: PASSWORD,
 };
@@ -255,7 +253,7 @@ test("signup is generic for match, no-match, duplicate, and email-taken", async 
   });
   const duplicateEmail = await service.signup({
     ...signupInput,
-    regNumber: "20251577952",
+    regNumber: "20990000002",
   });
   assert.deepEqual(noMatch, match);
   assert.deepEqual(duplicateStudent, match);
@@ -279,9 +277,7 @@ test("signup rejects weak passwords and malformed input specifically", async () 
 test("400L signup stays closed by default and opens only by explicit flag", async () => {
   const closed = harness();
   const result = await closed.service.signup({
-    level: "400L",
-    regNumber: "20211498992",
-    fullName: "Final With Reg",
+    regNumber: "20990000004",
     email: "final@example.com",
     password: PASSWORD,
   });
@@ -296,14 +292,88 @@ test("400L signup stays closed by default and opens only by explicit flag", asyn
 
   const open = harness({ allow400LSignup: true });
   await open.service.signup({
-    level: "400L",
-    regNumber: "20211498992",
-    fullName: "Final With Reg",
+    regNumber: "20990000004",
     email: "final@example.com",
     password: PASSWORD,
   });
   assert.equal(open.store.users.length, 1);
   assert.equal(open.mailer.sent.length, 1);
+});
+
+test("signup derives level and name from the seeded row, ignoring forged client fields", async () => {
+  const { service, store, mailer } = harness();
+  // Attacker claims 400L/admin and a different name for a 200L reg number.
+  const forged = {
+    ...signupInput,
+    level: "400L",
+    fullName: "Forged Name",
+    role: "admin",
+  } as SignupInput;
+  const result = await service.signup(forged);
+  assert.deepEqual(result, {
+    ok: true,
+    outcome: "accepted",
+    message: GENERIC_SIGNUP_MESSAGE,
+  });
+  assert.equal(store.users.length, 1);
+  assert.equal(store.users[0].level, "200L", "level is the seeded row's");
+  assert.equal(store.users[0].displayName, "ADA STUDENT");
+  assert.equal(store.users[0].signupName, "ADA STUDENT", "name is the seeded row's");
+  assert.equal(store.users[0].role, "student");
+  assert.equal(mailer.sent.length, 1);
+  // Audit trail carries no reg number, email, or student name.
+  const auditJson = JSON.stringify(store.audit);
+  assert.ok(!auditJson.includes(signupInput.regNumber));
+  assert.ok(!auditJson.includes(signupInput.email));
+  assert.ok(!auditJson.includes("ADA STUDENT"));
+});
+
+test("already-linked, unknown, and 400L-closed signups are indistinguishable", async () => {
+  const { service, store, mailer } = harness();
+  const first = await service.signup(signupInput);
+  const alreadyLinked = await service.signup({
+    ...signupInput,
+    email: "second@example.com",
+  });
+  const unknown = await service.signup({
+    regNumber: "20999999999",
+    email: "ghost@example.com",
+    password: PASSWORD,
+  });
+  const closed400 = await service.signup({
+    regNumber: "20990000004",
+    email: "final@example.com",
+    password: PASSWORD,
+  });
+  for (const result of [alreadyLinked, unknown, closed400]) {
+    assert.deepEqual(result, first);
+  }
+  assert.equal(store.users.length, 1, "only the first signup created a user");
+  assert.equal(mailer.sent.length, 1, "only the first signup sent a code");
+});
+
+test("duplicated reg number links the earliest seeded row deterministically", async () => {
+  const { service, store } = harness();
+  store.students.push({
+    id: 5,
+    level: "300L",
+    fullName: "DUPLICATE ROW",
+    regNumber: signupInput.regNumber,
+  });
+  await service.signup(signupInput);
+  assert.equal(store.users[0].studentId, 1);
+  assert.equal(store.users[0].level, "200L");
+  // A second attempt sees the earliest row already linked: generic, no user.
+  const again = await service.signup({
+    ...signupInput,
+    email: "again@example.com",
+  });
+  assert.deepEqual(again, {
+    ok: true,
+    outcome: "accepted",
+    message: GENERIC_SIGNUP_MESSAGE,
+  });
+  assert.equal(store.users.length, 1);
 });
 
 test("verify succeeds once, issues a session, and the code cannot repeat", async () => {

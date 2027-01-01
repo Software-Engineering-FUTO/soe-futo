@@ -419,7 +419,6 @@ async function preflight(
 type FieldErrors = Map<string, string>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LEVELS = new Set(["100L", "200L", "300L", "400L", "500L"]);
 
 function hasUnknownFields(
   body: Record<string, unknown>,
@@ -619,13 +618,9 @@ export async function handleSignup(
   const { body, ctx } = pre.value;
 
   const errors: FieldErrors = new Map();
-  checkUnknown(body, ["level", "regNumber", "fullName", "email", "phone", "password"], errors);
-
-  const rawLevel = readRequiredString(body, "level", "Select your level.", errors);
-  const level = rawLevel?.trim().toUpperCase() ?? null;
-  if (level !== null && !LEVELS.has(level)) {
-    errors.set("level", "Select your level.");
-  }
+  // Reg number only: level/name/role are never client-supplied (Phase 4).
+  // Sending them is an unknown-field (mass-assignment) rejection.
+  checkUnknown(body, ["regNumber", "email", "phone", "password"], errors);
 
   const rawReg = readRequiredString(
     body,
@@ -639,12 +634,6 @@ export async function handleSignup(
     if (normalized.length < 4 || normalized.length > 32) {
       errors.set("regNumber", "Enter your registration number.");
     }
-  }
-
-  const rawName = readRequiredString(body, "fullName", "Enter your full name.", errors);
-  const fullName = rawName?.trim() ?? null;
-  if (fullName !== null && (fullName.length < 2 || fullName.length > 120)) {
-    errors.set("fullName", "Enter your full name.");
   }
 
   const email = readEmail(body, errors);
@@ -677,9 +666,7 @@ export async function handleSignup(
   try {
     result = await service.signup(
       {
-        level: level as string,
         regNumber: regNumber as string,
-        fullName: fullName as string,
         email: email as string,
         phone,
         password: password as string,

@@ -22,7 +22,7 @@ import {
   hmacSha256,
   timingSafeEqual,
 } from "./crypto-utils.ts";
-import { isRole, type Principal } from "./roles.ts";
+import { isLevel, isRole, type Principal } from "./roles.ts";
 
 /** HTTP-only cookie carrying the session token. */
 export const SESSION_COOKIE = "myases-session";
@@ -115,7 +115,12 @@ export async function verifySessionToken(
     typeof payload.iat !== "number" ||
     typeof payload.exp !== "number" ||
     payload.exp <= nowSeconds ||
-    payload.iat > nowSeconds + 60
+    payload.iat > nowSeconds + 60 ||
+    // A level claim, when present, must be a real class-list level;
+    // anything else is a forged/malformed token, not a wider principal.
+    (payload.level !== undefined && !isLevel(payload.level)) ||
+    (payload.name !== undefined &&
+      (typeof payload.name !== "string" || payload.name.length > 120))
   ) {
     return null;
   }

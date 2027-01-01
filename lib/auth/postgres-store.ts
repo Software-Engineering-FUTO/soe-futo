@@ -193,14 +193,16 @@ export function createPostgresAuthStore(sql: SqlExecutor): AuthStore {
   }
 
   return {
-    async findStudentByLevelReg(level, regNumber) {
+    async findStudentByRegNumber(regNumber) {
+      // Reg number alone (students_reg_number_idx); level/name come from
+      // the matched seeded row. Earliest row wins for duplicated numbers.
       const rows = await sql.query(
         `SELECT id, level, full_name, reg_number
            FROM students
-          WHERE level = $1 AND reg_number = $2
+          WHERE reg_number = $1
           ORDER BY id ASC
           LIMIT 1`,
-        [level, regNumber],
+        [regNumber],
       );
       return rows[0] ? mapStudent(rows[0]) : null;
     },

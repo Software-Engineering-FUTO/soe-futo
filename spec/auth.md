@@ -1,7 +1,7 @@
 <!--
 | Copyright       | Association of Software Engineering Students (ASES) |
 | Author          | shellhaki                                           |
-| Last changed by | shellhaki                                           |
+| Last changed by | Aboyisalive                                         |
 -->
 
 # Authentication Stage: Specification
@@ -20,7 +20,9 @@ Related: [overview](./overview.md) sections 4 (users), 8 (roles), 10
 
 Real student accounts, gated by the class lists already in the database
 (`students`: 200L with reg numbers, 400L names only). Only a student whose
-level and reg number match a class-list row can sign up. Email is verified
+reg number exists in the seeded `students` table can sign up; level and
+name are derived from that seeded row on the server, never supplied by
+the client (Phase 4 hardening). Email is verified
 once at signup with a one-time code. After that, login is email plus
 password with no repeated verification. Sessions run on HTTP-only cookies
 with rotating refresh tokens. Security is a priority throughout; dedicated
@@ -32,13 +34,16 @@ notifications beyond the signup code.
 
 ## 2. Signup flow
 
-1. Student submits level, reg number, full name, email, phone (optional),
-   and password.
-2. Server checks `(level, reg_number)` against the `students` table. No
-   match, or that row is already linked to an account, gets the same
-   generic reply: "If these details are on the class list, a verification
-   code is on its way to the email provided." This keeps the endpoint from
-   revealing which reg numbers exist.
+1. Student submits reg number, email, phone (optional), and password.
+   There is no level or name field: both come from the class list.
+   Sending `level`, `fullName`, or `role` is rejected as an unknown field.
+2. Server looks the reg number up in the `students` table (earliest row
+   wins for the few duplicated numbers). No match, that row already
+   linked to an account, the email already registered, or a closed level
+   (400L, below) all get the same generic reply: "If these details are
+   on the class list, a verification code is on its way to the email
+   provided." This keeps the endpoint from revealing which reg numbers
+   exist or are already claimed.
 3. On a match, the server creates the user as `email_unverified`, stores a
    salted hash of the code (never the code itself), and emails a 6-digit
    code. Code lifetime 10 minutes, max 5 attempts, resend allowed after
@@ -46,9 +51,10 @@ notifications beyond the signup code.
 4. Correct code flips the user to `active`. Wrong, expired, or
    too-many-attempts codes fail closed and ask for a resend.
 
-One account per class-list row: a second signup for the same
-`(level, reg_number)` is rejected at the database level with a unique
-constraint. One email per account, likewise unique.
+One account per class-list row: a second signup for the same reg number
+resolves to the same earliest row and is rejected at the database level
+with a unique constraint, answered with the same generic reply. One
+email per account, likewise unique.
 
 ## 3. What login needs (decision required)
 
@@ -90,15 +96,23 @@ gate, and it matches the "hashed passwords" line in the overview (section
 
 - `users.student_id` references `students(id)`; unique, not null after
   verification. The account's level is read from the linked class-list
-  row, never from user input after signup.
-- Display name defaults to the class-list `full_name`; the signup-provided
-  name is kept for mismatch review and never shown publicly.
+  row, never from user input — at signup or after it.
+- Display name is the class-list `full_name`. No name is collected at
+  signup; `users.signup_name` stores a copy of the seeded name for
+  schema compatibility and may be dropped by a later migration.
+- Level-specific portal content is gated server-side by
+  `canAccessLevelContent`/`filterLevelContent` (`lib/security/roles.ts`):
+  own seeded level or "All levels", admin moderates every level, and
+  unknown/forged role or level values fail closed. A client level
+  switcher is a demo view filter only.
 - Level progression (200L to 300L each session) is an admin or
   class-rep-assisted update to the class list, not a user edit. New class
   lists arrive through `make refresh-seed`; accounts link by stable reg
   number, so progression never orphans a login.
 - 400L rows have no reg numbers yet, so 400L signup stays closed until the
-  reg numbers land. The signup form lists only levels with complete data.
+  reg numbers land — and even with a reg number present it stays closed
+  until `AUTH_400L_SIGNUP_ENABLED=true` is set deliberately. The signup
+  form asks for a reg number only and says 400L is closed.
 
 ## 7. Data model (new migrations, not edits)
 

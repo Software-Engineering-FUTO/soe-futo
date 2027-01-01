@@ -52,9 +52,12 @@ export interface AuthServiceDeps {
 }
 
 export interface SignupInput {
-  level: string;
+  /**
+   * Registration number only. Level and name are derived server-side
+   * from the seeded `students` row this matches (Phase 4); the client
+   * never supplies them, so they cannot be forged at signup.
+   */
   regNumber: string;
-  fullName: string;
   email: string;
   phone?: string | null;
   password: string;

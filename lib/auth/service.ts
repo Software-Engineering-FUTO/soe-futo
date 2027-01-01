@@ -7,7 +7,9 @@
 /**
  * Auth core service (spec/auth.md sections 2-6; build plan Phase 2).
  *
- * Class-list-gated signup, email-code verification, email+password login,
+ * Class-list-gated signup (reg number must exist in the seeded
+ * `students` table; level and name are derived from that row, never
+ * from client input), email-code verification, email+password login,
  * rotating refresh tokens with family replay revocation, logout /
  * log-out-everywhere, and audit events. Transport concerns (cookies,
  * CSRF, rate limits, HTTP status) belong to the API slice; this service
@@ -34,6 +36,7 @@ import {
   randomToken,
   timingSafeEqual,
 } from "../security/crypto-utils.ts";
+import { isLevel } from "../security/roles.ts";
 import {
   createSessionToken,
   isSessionSecretConfigured,
@@ -91,7 +94,6 @@ export const EMAIL_CODE_MAX_ATTEMPTS = 5;
 export const EMAIL_CODE_RESEND_COOLDOWN_MS = 60 * 1000;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-const LEVELS = ["100L", "200L", "300L", "400L", "500L"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function normalizeEmail(value: unknown): string | null {
@@ -260,22 +262,16 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
   }
 
   async function signup(input: SignupInput, ctx?: AuthContext): Promise<SignupResult> {
+    // Only reg number + email (+ optional phone) come from the client.
+    // Any level/name/role fields a caller smuggles in are ignored here
+    // and rejected as unknown fields at the HTTP layer.
     const email = normalizeEmail(input?.email);
     const regNumber = normalizeRegNumber(input?.regNumber);
-    const level = typeof input?.level === "string" ? input.level.trim().toUpperCase() : "";
-    const fullName = typeof input?.fullName === "string" ? input.fullName.trim() : "";
     const phone =
       typeof input?.phone === "string" && input.phone.trim().length > 0
         ? input.phone.trim()
         : null;
-    if (
-      !email ||
-      !regNumber ||
-      !(LEVELS as readonly string[]).includes(level) ||
-      fullName.length < 2 ||
-      fullName.length > 120 ||
-      (phone !== null && phone.length > 32)
-    ) {
+    if (!email || !regNumber || (phone !== null && phone.length > 32)) {
       return { ok: false, error: "invalid_input", message: "Check the details and try again." };
     }
     const policy = validatePassword(input.password);
@@ -290,18 +286,20 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       message: GENERIC_SIGNUP_MESSAGE,
     };
 
-    if (level === "400L" && !allow400LSignup) {
+    const student = await store.findStudentByRegNumber(regNumber);
+    if (!student || !student.regNumber || !isLevel(student.level)) {
+      // No seeded row for this reg number. Audit carries the outcome
+      // only — never the reg number, email, or any student name.
       await audit("anonymous", "auth.signup_started", ctx, {
-        outcome: "level_closed",
-        level,
+        outcome: "no_class_list_match",
       });
       return accepted;
     }
-
-    const student = await store.findStudentByLevelReg(level, regNumber);
-    if (!student || !student.regNumber) {
+    // Level and name are the seeded row's, whatever the client claimed.
+    const level = student.level;
+    if (level === "400L" && !allow400LSignup) {
       await audit("anonymous", "auth.signup_started", ctx, {
-        outcome: "no_class_list_match",
+        outcome: "level_closed",
         level,
       });
       return accepted;
@@ -322,7 +320,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
     let user: UserRecord;
     try {
       user = await store.createUserWithCode(
-        { studentId: student.id, email, phone, signupName: fullName, passwordHash },
+        { studentId: student.id, email, phone, signupName: student.fullName, passwordHash },
         record,
       );
     } catch (error) {

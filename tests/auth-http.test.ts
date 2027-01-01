@@ -205,7 +205,7 @@ test("closed service: every endpoint fails closed with an honest generic 503", a
   const cases: [string, () => Promise<Response>][] = [
     ["login", () => handleLogin(makeReq("/api/auth/login", { body: validLogin }), deps)],
     ["signup", () => handleSignup(makeReq("/api/auth/signup", {
-      body: { level: "200L", regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "correct horse battery" },
+      body: { regNumber: "20990000001", email: "ada@example.com", password: "correct horse battery" },
     }), deps)],
     ["verify", () => handleVerify(makeReq("/api/auth/verify", { body: { email: "ada@example.com", code: "123456" } }), deps)],
     ["resend", () => handleResend(makeReq("/api/auth/resend", { body: { email: "ada@example.com" } }), deps)],
@@ -295,20 +295,25 @@ test("field validation runs before the service and reports stable field errors",
   assert.equal(wrongType.status, 400);
 
   const weak = await handleSignup(makeReq("/api/auth/signup", {
-    body: { level: "200L", regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "short" },
+    body: { regNumber: "20990000001", email: "ada@example.com", password: "short" },
   }), deps);
   assert.equal(weak.status, 400);
   assert.match(((await weak.json()) as { fields: Record<string, string> }).fields.password ?? "", /at least 10/);
 
-  const smuggledRole = await handleSignup(makeReq("/api/auth/signup", {
-    body: { level: "200L", regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "correct horse battery", role: "admin" },
-  }), deps);
-  assert.equal(smuggledRole.status, 400, "unknown fields (mass assignment) rejected");
-
-  const badLevel = await handleSignup(makeReq("/api/auth/signup", {
-    body: { level: "900L", regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "correct horse battery" },
-  }), deps);
-  assert.equal(badLevel.status, 400);
+  // Forged role/level/name are unknown fields now: level and name come
+  // from the seeded class-list row, never from the request body.
+  for (const smuggled of [
+    { role: "admin" },
+    { level: "400L" },
+    { level: "900L" },
+    { fullName: "Forged Name" },
+    { studentId: 1 },
+  ]) {
+    const res = await handleSignup(makeReq("/api/auth/signup", {
+      body: { regNumber: "20990000001", email: "ada@example.com", password: "correct horse battery", ...smuggled },
+    }), deps);
+    assert.equal(res.status, 400, `smuggled ${Object.keys(smuggled)[0]} rejected`);
+  }
 
   const badCode = await handleVerify(makeReq("/api/auth/verify", {
     body: { email: "ada@example.com", code: "12345" },
@@ -430,9 +435,7 @@ test("signup and resend return the service's generic accepted message", async ()
 
   const signup = await handleSignup(makeReq("/api/auth/signup", {
     body: {
-      level: "200l",
-      regNumber: " 20251498992 ",
-      fullName: " Ada Student ",
+      regNumber: " 20990000001 ",
       email: " ada@example.com ",
       phone: " 08030000000 ",
       password: "correct horse battery",
@@ -444,7 +447,9 @@ test("signup and resend return the service's generic accepted message", async ()
     /If these details are on the class list/,
   );
   const input = service.calls[0].input as Record<string, unknown>;
-  assert.equal(input.level, "200L", "level normalized before the service");
+  assert.equal(input.regNumber, "20990000001");
+  assert.ok(!("level" in input), "no client level reaches the service");
+  assert.ok(!("fullName" in input), "no client name reaches the service");
   assert.equal(input.phone, "08030000000");
   assert.equal(setCookies(signup).length, 0);
 
