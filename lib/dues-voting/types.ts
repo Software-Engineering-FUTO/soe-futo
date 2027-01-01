@@ -656,3 +656,28 @@ export interface DuesVotingService {
     electionId: string,
   ): Promise<ModuleResult<{ filename: string; csv: string }>>;
 }
+
+/* ------------------------------------------------------------------ */
+/* Money formatting (integer kobo; client-safe pure helpers)           */
+/* ------------------------------------------------------------------ */
+
+/** Format integer kobo as naira, e.g. 500000 -> "₦5,000", 150050 -> "₦1,500.50". */
+export function formatKobo(amountKobo: number): string {
+  const sign = amountKobo < 0 ? "-" : "";
+  const abs = Math.abs(Math.trunc(amountKobo));
+  const naira = Math.floor(abs / 100);
+  const kobo = abs % 100;
+  const grouped = naira.toLocaleString("en-NG");
+  return kobo === 0
+    ? `${sign}₦${grouped}`
+    : `${sign}₦${grouped}.${String(kobo).padStart(2, "0")}`;
+}
+
+/** Parse a naira amount typed by a human into integer kobo, or null. */
+export function parseNairaToKobo(raw: string): number | null {
+  const cleaned = raw.trim().replace(/^₦/, "").replaceAll(",", "").trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const [whole, frac = ""] = cleaned.split(".");
+  const kobo = Number(whole) * 100 + Number(frac.padEnd(2, "0") || "0");
+  return Number.isSafeInteger(kobo) && kobo > 0 ? kobo : null;
+}

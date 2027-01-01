@@ -224,7 +224,7 @@ class FakeRepository implements DuesVotingRepository {
     const levelTotals = levels.map((level) => {
       const inLevel = payers.filter((u) => u.level === level);
       const owed = inLevel.reduce(
-        (sum, user) =>
+        (sum) =>
           sum +
           this.items
             .filter((i) => i.isActive && i.applicableLevels.includes(level))
