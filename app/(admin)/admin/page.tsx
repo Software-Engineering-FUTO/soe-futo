@@ -1,4 +1,9 @@
 "use client";
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                           |
+ * | Last changed by | Aboyisalive                                           |
+ */
 
 import { useState } from "react";
 import { toast } from "sonner";
@@ -29,7 +34,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SampleNote } from "@/components/site-blocks";
-import { isDemoAdmin } from "@/lib/demo-admin";
 import {
   announcements,
   courses,
@@ -58,15 +62,13 @@ export default function AdminPage() {
     toast.success("Sample showcase entry approved.");
   }
 
-  if (!isDemoAdmin()) return null;
-
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Admin dashboard</h1>
         <p className="text-base text-muted-foreground">
-          Demo guard: everyone can view this page in the prototype — no real
-          access control.
+          Admin only: this page sits behind the server-side admin gate.
+          The data below is still sample data until Phase 5.
         </p>
         <SampleNote>Sample counts below, not real measurements.</SampleNote>
       </div>

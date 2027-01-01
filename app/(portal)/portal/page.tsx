@@ -1,4 +1,9 @@
 "use client";
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                           |
+ * | Last changed by | Aboyisalive                                           |
+ */
 
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -25,7 +30,7 @@ import { usePortal } from "@/components/portal-shell";
 import { announcements, courses, timetable } from "@/lib/sample-data";
 
 export default function PortalPage() {
-  const { session, level } = usePortal();
+  const { viewer, level } = usePortal();
 
   const notices = announcements.filter(
     (a) => a.level === "All levels" || a.level === level,
@@ -37,20 +42,11 @@ export default function PortalPage() {
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">
-          {session ? `Hello, ${session.name}` : "Sample portal view"}
+          {`Hello, ${viewer.name}`}
         </h1>
         <p className="text-base text-muted-foreground">
           Level {level} notices, timetable and courses from sample data.
         </p>
-        {!session && (
-          <p className="text-sm text-muted-foreground">
-            Demo viewer —{" "}
-            <Link href="/login" className="text-accent underline">
-              log in
-            </Link>{" "}
-            for the sample account.
-          </p>
-        )}
         <SampleNote />
       </div>
 
@@ -160,7 +156,7 @@ export default function PortalPage() {
           <CardHeader className="flex-row items-center gap-3">
             <Avatar className="bg-surface-2">
               <AvatarFallback>
-                {(session?.name ?? "SV")
+                {viewer.name
                   .split(" ")
                   .map((w) => w[0])
                   .slice(0, 2)
@@ -170,15 +166,15 @@ export default function PortalPage() {
             </Avatar>
             <div>
               <CardTitle className="text-lg">
-                {session?.name ?? "Sample viewer"}
+                {viewer.name}
               </CardTitle>
               <CardDescription>Level {level}</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-1 text-sm">
-            <p>{session?.email ?? "Not signed in"}</p>
+            <p className="capitalize">{viewer.role.replaceAll("_", " ")}</p>
             <p className="text-muted-foreground">
-              {session?.phone ?? "Log in to attach a sample phone number."}
+              Contact details appear here once accounts are live.
             </p>
           </CardContent>
         </Card>

@@ -6,10 +6,10 @@
  */
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Menu } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -26,22 +26,27 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { WeekMark } from "./week-mark";
-import {
-  clearSession,
-  getSession,
-  saveSession,
-  type DemoSession,
-} from "@/lib/demo-session";
 import { LEVELS, type Level } from "@/lib/sample-data";
 
+/**
+ * The signed-in viewer, resolved and verified on the server by the portal
+ * layout (lib/server/auth.ts). The client never invents or stores a session;
+ * there is no localStorage demo session anymore.
+ */
+export interface PortalViewer {
+  name: string;
+  role: string;
+  level?: string;
+}
+
 interface PortalState {
-  session: DemoSession | null;
+  viewer: PortalViewer;
   level: Level;
   setLevel: (level: Level) => void;
 }
 
 const PortalContext = createContext<PortalState>({
-  session: null,
+  viewer: { name: "", role: "student" },
   level: "100L",
   setLevel: () => {},
 });
@@ -64,33 +69,24 @@ const MODULE_NAV = [
   { href: "/portal/events", label: "Events" },
 ];
 
-export function PortalShell({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
+export function PortalShell({
+  viewer,
+  children,
+}: {
+  viewer: PortalViewer;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const [stored] = useState(() => {
-    const s = getSession();
-    return { session: s, level: s?.level ?? ("100L" as Level) };
-  });
-  const [session, setSession] = useState<DemoSession | null>(stored.session);
-  const [level, setLevelState] = useState<Level>(stored.level);
+  // Level is a view filter only; the account's real level comes from the
+  // class-list row on the server once Phase 2 accounts exist.
+  const initialLevel = LEVELS.includes(viewer.level as Level)
+    ? (viewer.level as Level)
+    : "100L";
+  const [level, setLevel] = useState<Level>(initialLevel);
   const [open, setOpen] = useState(false);
 
-  function setLevel(next: Level) {
-    setLevelState(next);
-    if (session) {
-      const updated = { ...session, level: next };
-      setSession(updated);
-      saveSession(updated);
-    }
-  }
-
-  function signOut() {
-    clearSession();
-    router.push("/login");
-  }
-
   return (
-    <PortalContext.Provider value={{ session, level, setLevel }}>
+    <PortalContext.Provider value={{ viewer, level, setLevel }}>
       <div className="flex min-h-full flex-1">
         <aside className="hidden w-[240px] shrink-0 flex-col gap-1 border-r border-border p-4 md:flex">
           <p className="flex items-center gap-2 px-2 py-2 font-display text-sm font-medium">
@@ -127,17 +123,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           })}
           <div className="mt-auto flex flex-col gap-2 px-2 pt-4">
             <p className="text-sm text-muted-foreground">
-              {session ? `Signed in as ${session.name}` : "Sample viewer"}
+              Signed in as {viewer.name}
             </p>
-            {session ? (
-              <Button variant="outline" className="h-10" onClick={signOut}>
-                Sign out
-              </Button>
-            ) : (
-              <Link href="/login" className={cn(buttonVariants(), "h-10")}>
-                Log in
-              </Link>
-            )}
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">

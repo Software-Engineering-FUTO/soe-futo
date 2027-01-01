@@ -1,0 +1,52 @@
+# | Copyright       | Association of Software Engineering Students (ASES) |
+# | Author          | Aboyisalive                                           |
+# | Last changed by | Aboyisalive                                           |
+#
+# CI for MyASES (build plan Phase 1): lint, type check, unit tests, build.
+# This workflow never deploys; deployment stays a deliberate manual step
+# until staging/production pipelines are agreed (build plan section 8).
+
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      # node --test runs the unit tests (Node >= 22 strips types).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Unit tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build

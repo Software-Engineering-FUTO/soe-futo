@@ -1,11 +1,27 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                           |
+ * | Last changed by | Aboyisalive                                           |
+ */
+
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+import { securityHeaders } from "./lib/security/headers";
 
 // Exposes Cloudflare bindings (from wrangler.jsonc) during `next dev`.
 void initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Security headers on every route, including static assets
+  // (lib/security/headers.ts). Auth gating lives in proxy.ts + layouts.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders(process.env.NODE_ENV === "production"),
+      },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },
