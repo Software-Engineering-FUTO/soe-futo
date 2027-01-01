@@ -242,6 +242,9 @@ export default function AdminPage() {
                             onValueChange={(v) =>
                               changeRole(account, v as Role)
                             }
+                            items={ROLES.filter((r) => r !== "Visitor").map(
+                              (r) => ({ value: r, label: r }),
+                            )}
                           >
                             <SelectTrigger
                               aria-label={`Role for ${account.name}`}

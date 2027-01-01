@@ -452,6 +452,10 @@ export default function DuesPage() {
                       setDemoNotice(null);
                     }}
                     disabled={choosableItems.length === 0}
+                    items={choosableItems.map((item) => ({
+                      value: item.id,
+                      label: `${item.name} — ${formatNaira(item.amountNaira)}`,
+                    }))}
                   >
                     <SelectTrigger
                       aria-labelledby="dues-item-label"

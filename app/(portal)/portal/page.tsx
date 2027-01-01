@@ -1,39 +1,36 @@
+"use client";
 // | Copyright       | Association of Software Engineering Students (ASES) |
 // | Author          | Aboyisalive                                         |
 // | Last changed by | Aboyisalive                                         |
-"use client";
 
 // Student portal demo content behind the Phase 0 gate: today, notices,
-// timetable, materials, search and profile, scoped to the selected level
-// and built on sample data. The viewer is the server-verified principal
-// (components/portal-shell.tsx); there is no demo/localStorage session.
+// timetable, materials, past questions, search and profile, scoped to the
+// sample-selected level and built on labelled sample data. The viewer is
+// the server-verified principal (components/portal-shell.tsx); all state
+// here (notice read states, timetable drafts, uploads, profile edits) is
+// local component state only — nothing is stored on a server.
 
-import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { SampleNote } from "@/components/site-blocks";
+import { PortalMaterials } from "@/components/portal-materials";
+import { PortalNotices } from "@/components/portal-notices";
+import { PortalPastQuestions } from "@/components/portal-past-questions";
+import { PortalProfile } from "@/components/portal-profile";
+import { PortalSearch } from "@/components/portal-search";
+import { PortalTimetable, type TimetablePreviewRole } from "@/components/portal-timetable";
+import { PortalToday } from "@/components/portal-today";
 import { usePortal } from "@/components/portal-shell";
 import { materials } from "@/lib/demo-portal-data";
+import {
+  countUnreadNotices,
+  createTimetableWorkflow,
+  markNoticesRead,
+  noticesForLevel,
+  samplePastQuestions,
+  toggleNoticeRead,
+  type PastQuestion,
+  type TimetableWorkflowState,
+} from "@/lib/portal-phase4";
 import { announcements, courses, timetable } from "@/lib/sample-data";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -59,56 +56,54 @@ export default function PortalPage() {
     getClientWeekday,
     getServerWeekday,
   );
-  const [query, setQuery] = useState("");
-  const [profileDraft, setProfileDraft] = useState<{
-    phone: string;
-    skills: string;
-    link: string;
-  } | null>(null);
 
-  const notices = announcements.filter(
-    (a) => a.level === "All levels" || a.level === level,
+  const [readIds, setReadIds] = useState<string[]>([]);
+  const [pastQuestions, setPastQuestions] =
+    useState<PastQuestion[]>(samplePastQuestions);
+  const [previewRole, setPreviewRole] =
+    useState<TimetablePreviewRole>("student");
+
+  const [trackedLevel, setTrackedLevel] = useState(level);
+  const [workflow, setWorkflow] = useState<TimetableWorkflowState>(() =>
+    createTimetableWorkflow(
+      timetable.filter((t) => t.level === level),
+      "Sample system (demo)",
+      "2026-11-23 09:00",
+    ),
   );
-  const rows = timetable.filter((t) => t.level === level);
-  const todaysRows = rows.filter((t) => t.day === today);
+  // React "adjust state during render" pattern: a sample-level switch starts
+  // a fresh demo timetable workflow for the newly selected level.
+  if (trackedLevel !== level) {
+    setTrackedLevel(level);
+    setWorkflow(
+      createTimetableWorkflow(
+        timetable.filter((t) => t.level === level),
+        "Sample system (demo)",
+        "2026-11-23 09:00",
+      ),
+    );
+  }
+
+  const visibleNotices = useMemo(
+    () => noticesForLevel(announcements, level),
+    [level],
+  );
+  const todaysRows = workflow.published.filter((t) => t.day === today);
+  const unreadCount = countUnreadNotices(visibleNotices, readIds);
   const levelCourses = courses.filter((c) => c.level === level);
   const levelMaterials = materials.filter((m) => m.level === level);
-
-  const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return null;
-    const hit = (...fields: string[]) =>
-      fields.some((f) => f.toLowerCase().includes(q));
-    return {
-      notices: notices.filter((a) => hit(a.title, a.body)),
-      courses: levelCourses.filter((c) =>
-        hit(c.code, c.title, c.lecturer, ...c.outline),
-      ),
-      materials: levelMaterials.filter((m) =>
-        hit(m.title, m.courseCode, m.kind),
-      ),
-      timetable: rows.filter((t) =>
-        hit(t.courseCode, t.courseTitle, t.day, t.venue),
-      ),
-    };
-    // notices/levelCourses/levelMaterials/rows derive from level only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, level]);
-
-  const [savedProfile, setSavedProfile] = useState<{
-    phone: string;
-    skills: string;
-    link: string;
-  } | null>(null);
-  const draft = profileDraft ??
-    savedProfile ?? { phone: "", skills: "", link: "" };
-
-  function saveProfile(event: React.FormEvent) {
-    event.preventDefault();
-    setSavedProfile(draft);
-    setProfileDraft(null);
-    toast.success("Sample profile kept on this page only — nothing stored.");
-  }
+  const searchTimetable = useMemo(
+    () => [
+      ...timetable.filter((t) => t.level !== level),
+      ...workflow.published,
+    ],
+    [level, workflow.published],
+  );
+  // Search scopes courses/materials by the search level filter itself, so it
+  // receives the full sample lists; the timetable merges the other levels'
+  // sample rows with this level's locally-published rows.
+  const searchCourses = courses;
+  const searchMaterials = materials;
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12">
@@ -121,374 +116,66 @@ export default function PortalPage() {
         </p>
         <SampleNote>
           Demo portal behind the Phase 0 gate: sample content, nothing
-          stored on a server.
+          stored on a server. Edits, uploads and read states stay on this
+          page only.
         </SampleNote>
       </div>
 
-      <section id="today" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">
-          Today for {level}{" "}
-          <span className="rounded-md bg-gold px-2 py-0.5 font-mono text-sm font-normal text-gold-foreground">
-            {today}
-          </span>
-        </h2>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Today&apos;s lectures</CardTitle>
-              <CardDescription>
-                {today} lectures for {level}, with venues.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {todaysRows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Sample: no {level} lectures on {today}. See the full
-                  timetable below.
-                </p>
-              ) : (
-                todaysRows.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex items-baseline justify-between gap-4 border-b border-border pb-3 last:border-0 last:pb-0"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">
-                        <span className="font-mono">{row.courseCode}</span>{" "}
-                        {row.courseTitle}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {row.venue}
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-mono text-sm">
-                      {row.start}–{row.end}
-                    </p>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Latest notices</CardTitle>
-              <CardDescription>
-                Department and {level} notices, newest first.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {notices.slice(0, 3).map((a) => (
-                <div
-                  key={a.id}
-                  className="border-b border-border pb-3 last:border-0 last:pb-0"
-                >
-                  <p className="text-sm font-medium">{a.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {a.date} · {a.level}
-                  </p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      </section>
+      <PortalToday
+        level={level}
+        today={today}
+        todaysRows={todaysRows}
+        latestNotices={visibleNotices.slice(0, 3)}
+        readIds={readIds}
+        unreadCount={unreadCount}
+      />
 
-      <section id="notices" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">
-          Notices for {level}
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {notices.map((a) => (
-            <Card key={a.id}>
-              <CardHeader>
-                <Badge variant="secondary" className="w-fit rounded-md">
-                  {a.level}
-                </Badge>
-                <CardTitle className="text-lg">{a.title}</CardTitle>
-                <CardDescription>
-                  {a.date} · {a.channel}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm">{a.body}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <PortalNotices
+        level={level}
+        notices={visibleNotices}
+        readIds={readIds}
+        onToggleRead={(id) =>
+          setReadIds((prev) => toggleNoticeRead(prev, id))
+        }
+        onMarkAllRead={(ids) =>
+          setReadIds((prev) => markNoticesRead(prev, ids))
+        }
+      />
 
-      <section id="timetable" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">
-          Timetable for {level}
-        </h2>
-        <Card>
-          <CardContent className="pt-4">
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Sample: no timetable rows for {level} yet.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Day</TableHead>
-                    <TableHead>Time</TableHead>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Venue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.day}</TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {row.start}–{row.end}
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-sm">
-                          {row.courseCode}
-                        </span>{" "}
-                        {row.courseTitle}
-                      </TableCell>
-                      <TableCell>{row.venue}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+      <PortalTimetable
+        level={level}
+        signedInRole={viewer.role}
+        workflow={workflow}
+        onWorkflowChange={setWorkflow}
+        previewRole={previewRole}
+        onPreviewRoleChange={setPreviewRole}
+      />
 
-      <section id="materials" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">
-          Materials for {level}
-        </h2>
-        {levelMaterials.length === 0 && levelCourses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Sample: no materials listed for {level} yet.
-          </p>
-        ) : (
-          <>
-            <div className="grid gap-4 md:grid-cols-2">
-              {levelMaterials.map((m) => (
-                <Card key={m.id}>
-                  <CardHeader>
-                    <Badge variant="secondary" className="w-fit rounded-md">
-                      {m.kind}
-                    </Badge>
-                    <CardTitle className="text-lg">{m.title}</CardTitle>
-                    <CardDescription>
-                      <span className="font-mono">{m.courseCode}</span> ·
-                      updated {m.updated}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Button
-                      variant="outline"
-                      className="h-10"
-                      onClick={() =>
-                        toast.info(
-                          "Sample material — no real file behind this yet.",
-                        )
-                      }
-                    >
-                      Open sample material
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-            {levelCourses.length > 0 && (
-              <div className="grid gap-4 md:grid-cols-2">
-                {levelCourses.map((c) => (
-                  <Card key={c.code}>
-                    <CardHeader>
-                      <Badge variant="secondary" className="w-fit rounded-md">
-                        {c.units} units
-                      </Badge>
-                      <CardTitle className="text-lg">{c.title}</CardTitle>
-                      <CardDescription>
-                        <span className="font-mono">{c.code}</span> ·{" "}
-                        {c.lecturer}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                      <p className="text-sm text-muted-foreground">
-                        Resources: {c.resources.join(" · ")}
-                      </p>
-                      <Link
-                        href={`/courses/${c.code}`}
-                        className={buttonVariants({ variant: "outline" })}
-                      >
-                        View outline
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </section>
+      <PortalMaterials
+        level={level}
+        courses={levelCourses}
+        materials={levelMaterials}
+      />
 
-      <section id="search" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">Search</h2>
-        <div className="flex max-w-[640px] flex-col gap-2">
-          <Label htmlFor="portal-search">
-            Search {level} notices, courses, materials and timetable
-          </Label>
-          <Input
-            id="portal-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Try SEN201, SIWES, past questions…"
-            className="h-10"
-          />
-        </div>
-        {searchResults && (
-          <div className="flex flex-col gap-4" aria-live="polite">
-            {searchResults.notices.length === 0 &&
-            searchResults.courses.length === 0 &&
-            searchResults.materials.length === 0 &&
-            searchResults.timetable.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No sample results for “{query.trim()}” at {level}. Try a
-                course code or a shorter word.
-              </p>
-            ) : (
-              <>
-                {searchResults.notices.map((a) => (
-                  <p key={a.id} className="text-sm">
-                    <Badge variant="outline" className="mr-2 rounded-md">
-                      Notice
-                    </Badge>
-                    {a.title}{" "}
-                    <span className="text-muted-foreground">· {a.date}</span>
-                  </p>
-                ))}
-                {searchResults.courses.map((c) => (
-                  <p key={c.code} className="text-sm">
-                    <Badge variant="outline" className="mr-2 rounded-md">
-                      Course
-                    </Badge>
-                    <Link
-                      href={`/courses/${c.code}`}
-                      className="text-accent underline"
-                    >
-                      <span className="font-mono">{c.code}</span> {c.title}
-                    </Link>
-                  </p>
-                ))}
-                {searchResults.materials.map((m) => (
-                  <p key={m.id} className="text-sm">
-                    <Badge variant="outline" className="mr-2 rounded-md">
-                      {m.kind}
-                    </Badge>
-                    {m.title}{" "}
-                    <span className="text-muted-foreground">
-                      · <span className="font-mono">{m.courseCode}</span>
-                    </span>
-                  </p>
-                ))}
-                {searchResults.timetable.map((t) => (
-                  <p key={t.id} className="text-sm">
-                    <Badge variant="outline" className="mr-2 rounded-md">
-                      Timetable
-                    </Badge>
-                    {t.day} {t.start}–{t.end} ·{" "}
-                    <span className="font-mono">{t.courseCode}</span>{" "}
-                    {t.courseTitle}{" "}
-                    <span className="text-muted-foreground">· {t.venue}</span>
-                  </p>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-      </section>
+      <PortalPastQuestions
+        level={level}
+        items={pastQuestions}
+        courses={courses}
+        onAdd={(item) =>
+          setPastQuestions((prev) => [item, ...prev])
+        }
+      />
 
-      <section id="profile" className="flex scroll-mt-20 flex-col gap-4">
-        <h2 className="font-display text-xl font-medium">Profile</h2>
-        <Card className="max-w-[640px]">
-          <CardHeader className="flex-row items-center gap-3">
-            <Avatar className="bg-surface-2">
-              <AvatarFallback>
-                {viewer.name
-                  .split(" ")
-                  .map((w) => w[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <CardTitle className="text-lg">
-                {viewer.name}
-              </CardTitle>
-              <CardDescription>
-                Level {level} ·{" "}
-                <span className="capitalize">
-                  {viewer.role.replaceAll("_", " ")}
-                </span>
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1 text-sm">
-              <p className="text-muted-foreground">
-                Demo profile — edits stay on this page only and are not
-                stored. Contact details appear here once accounts are live.
-              </p>
-            </div>
-            <form className="flex flex-col gap-4" onSubmit={saveProfile}>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="profile-phone">Phone</Label>
-                <Input
-                  id="profile-phone"
-                  type="tel"
-                  value={draft.phone}
-                  onChange={(e) =>
-                    setProfileDraft({ ...draft, phone: e.target.value })
-                  }
-                  placeholder="0800 000 0000"
-                  autoComplete="tel"
-                  className="h-10"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="profile-skills">Skills</Label>
-                <Input
-                  id="profile-skills"
-                  value={draft.skills}
-                  onChange={(e) =>
-                    setProfileDraft({ ...draft, skills: e.target.value })
-                  }
-                  placeholder="TypeScript, Python, UI design…"
-                  className="h-10"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="profile-link">GitHub or portfolio link</Label>
-                <Input
-                  id="profile-link"
-                  type="url"
-                  value={draft.link}
-                  onChange={(e) =>
-                    setProfileDraft({ ...draft, link: e.target.value })
-                  }
-                  placeholder="https://github.com/you"
-                  className="h-10"
-                />
-              </div>
-              <Button type="submit" className="h-10 w-fit">
-                Save sample profile
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </section>
+      <PortalSearch
+        level={level}
+        notices={announcements}
+        courses={searchCourses}
+        materials={searchMaterials}
+        pastQuestions={pastQuestions}
+        timetable={searchTimetable}
+      />
+
+      <PortalProfile viewer={viewer} level={level} />
     </div>
   );
 }
