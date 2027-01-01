@@ -1,4 +1,12 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
+
+// Demo admin shell. There is no real access control behind this page yet
+// (lib/demo-admin.ts) — the header badge says so on every admin screen.
+
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { WeekMark } from "./week-mark";
@@ -13,7 +21,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             SE — FUTO admin
           </span>
         </Link>
-        <div className="ml-auto">
+        <Badge variant="secondary" className="rounded-md">
+          Demo — no real access control
+        </Badge>
+        <div className="ml-auto flex items-center gap-1">
+          <Link
+            href="/portal"
+            className={cn(buttonVariants({ variant: "ghost" }))}
+          >
+            Student portal
+          </Link>
           <Link href="/" className={cn(buttonVariants({ variant: "ghost" }))}>
             View site
           </Link>

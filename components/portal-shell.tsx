@@ -1,9 +1,17 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
+
+// Demo portal shell. The "session" is a sample profile in localStorage
+// (lib/demo-session.ts), not real authentication — the header badge says
+// so on every portal screen.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Menu } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -33,12 +41,14 @@ interface PortalState {
   session: DemoSession | null;
   level: Level;
   setLevel: (level: Level) => void;
+  updateSession: (patch: Partial<DemoSession>) => void;
 }
 
 const PortalContext = createContext<PortalState>({
   session: null,
-  level: "100L",
+  level: "200L",
   setLevel: () => {},
+  updateSession: () => {},
 });
 
 export function usePortal() {
@@ -47,7 +57,10 @@ export function usePortal() {
 
 const NAV = [
   { href: "#today", label: "Today" },
-  { href: "#courses", label: "Courses" },
+  { href: "#notices", label: "Notices" },
+  { href: "#timetable", label: "Timetable" },
+  { href: "#materials", label: "Materials" },
+  { href: "#search", label: "Search" },
   { href: "#profile", label: "Profile" },
 ];
 
@@ -55,7 +68,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [stored] = useState(() => {
     const s = getSession();
-    return { session: s, level: s?.level ?? ("100L" as Level) };
+    return { session: s, level: s?.level ?? ("200L" as Level) };
   });
   const [session, setSession] = useState<DemoSession | null>(stored.session);
   const [level, setLevelState] = useState<Level>(stored.level);
@@ -70,34 +83,47 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function updateSession(patch: Partial<DemoSession>) {
+    if (!session) return;
+    const updated = { ...session, ...patch };
+    setSession(updated);
+    saveSession(updated);
+  }
+
   function signOut() {
     clearSession();
+    setSession(null);
     router.push("/login");
   }
 
+  const navLinks = (onNavigate?: () => void) =>
+    NAV.map((item) => (
+      <Link
+        key={item.href}
+        href={`/portal${item.href}`}
+        onClick={onNavigate}
+        className={cn(buttonVariants({ variant: "ghost" }), "justify-start")}
+      >
+        {item.label}
+      </Link>
+    ));
+
   return (
-    <PortalContext.Provider value={{ session, level, setLevel }}>
+    <PortalContext.Provider value={{ session, level, setLevel, updateSession }}>
       <div className="flex min-h-full flex-1">
         <aside className="hidden w-[240px] shrink-0 flex-col gap-1 border-r border-border p-4 md:flex">
           <p className="flex items-center gap-2 px-2 py-2 font-display text-sm font-medium">
             <WeekMark />
             SE — FUTO portal
           </p>
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={`/portal${item.href}`}
-              className={cn(
-                buttonVariants({ variant: "ghost" }),
-                "justify-start",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+          <nav className="flex flex-col gap-1" aria-label="Portal">
+            {navLinks()}
+          </nav>
           <div className="mt-auto flex flex-col gap-2 px-2 pt-4">
             <p className="text-sm text-muted-foreground">
-              {session ? `Signed in as ${session.name}` : "Sample viewer"}
+              {session
+                ? `Signed in as ${session.name} (demo)`
+                : "Sample viewer (demo)"}
             </p>
             {session ? (
               <Button variant="outline" className="h-10" onClick={signOut}>
@@ -108,6 +134,12 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 Log in
               </Link>
             )}
+            <Link
+              href="/"
+              className={cn(buttonVariants({ variant: "ghost" }), "h-10")}
+            >
+              View public site
+            </Link>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -127,23 +159,31 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   <SheetTitle>Portal menu</SheetTitle>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 p-4" aria-label="Portal">
-                  {NAV.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={`/portal${item.href}`}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        buttonVariants({ variant: "ghost" }),
-                        "justify-start",
-                      )}
+                  {navLinks(() => setOpen(false))}
+                  {session ? (
+                    <Button
+                      variant="outline"
+                      className="mt-4 h-10"
+                      onClick={signOut}
                     >
-                      {item.label}
+                      Sign out
+                    </Button>
+                  ) : (
+                    <Link
+                      href="/login"
+                      onClick={() => setOpen(false)}
+                      className={cn(buttonVariants(), "mt-4 h-10")}
+                    >
+                      Log in
                     </Link>
-                  ))}
+                  )}
                 </nav>
               </SheetContent>
             </Sheet>
             <p className="font-display text-base font-medium">Student portal</p>
+            <Badge variant="secondary" className="rounded-md">
+              Demo
+            </Badge>
             <div className="ml-auto flex items-center gap-2">
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 Level

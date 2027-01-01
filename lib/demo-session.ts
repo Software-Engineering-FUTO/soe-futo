@@ -1,4 +1,13 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
+
+// Demo-only session. This is NOT authentication: there is no server, no
+// password check and nothing secret is stored. The profile below lives in
+// this browser's localStorage so the portal demo can show a signed-in
+// state. Real sessions (HTTP-only cookies, rotating refresh tokens) are
+// specified in spec/auth.md and replace this file wholesale.
 
 import type { Level } from "./sample-data";
 import { LEVELS } from "./sample-data";
@@ -8,6 +17,12 @@ export interface DemoSession {
   email: string;
   phone: string;
   level: Level;
+  /** Sample reg number from the demo class-list signup, when present. */
+  regNumber?: string;
+  /** Free-text skills shown on the demo profile. */
+  skills?: string;
+  /** Portfolio/GitHub link shown on the demo profile. */
+  link?: string;
 }
 
 const KEY = "soe-demo-session";

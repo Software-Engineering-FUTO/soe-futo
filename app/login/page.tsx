@@ -1,11 +1,18 @@
+// | Copyright       | Association of Software Engineering Students (ASES) |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
+
+// Demo login, shaped like spec/auth.md section 4 (email + password). This
+// is not real authentication: there is no server to check against, the
+// password is never stored or sent, and any email signs in a sample
+// student so the portal can be reviewed. The page says so plainly.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
@@ -13,32 +20,39 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { WeekMark } from "@/components/week-mark";
-import { saveSession } from "@/lib/demo-session";
+import { getSession, saveSession } from "@/lib/demo-session";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  function signIn() {
+  function signIn(event: React.FormEvent) {
+    event.preventDefault();
     if (!email.includes("@")) {
       setError("Enter a valid email address.");
       return;
     }
-    if (phone.trim().length < 4) {
-      setError("Enter your phone number.");
+    if (password.length < 8) {
+      setError("Enter your password (at least 8 characters in this demo).");
       return;
     }
     setError("");
-    saveSession({
-      name: "Sample student",
-      email: email.trim(),
-      phone: phone.trim(),
-      level: "100L",
-    });
+    // Reuse the demo profile created at signup when the email matches, so
+    // the name/level carry over; otherwise sign in the sample student.
+    const existing = getSession();
+    if (!existing || existing.email !== email.trim()) {
+      saveSession({
+        name: "Sample student",
+        email: email.trim(),
+        phone: "",
+        level: "200L",
+      });
+    }
     router.push("/portal");
   }
 
@@ -57,44 +71,54 @@ export default function LoginPage() {
           </Badge>
           <CardTitle className="text-xl">Student log in</CardTitle>
           <CardDescription>
-            Any email and phone signs in a sample student. Nothing is stored
-            anywhere except this browser.
+            Demo login: any email and password signs in a sample student.
+            Nothing is checked against a server and your password is never
+            stored — it stays in this browser tab only.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              className="h-10"
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="phone">Phone number</Label>
-            <Input
-              id="phone"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="0800 000 0000"
-              autoComplete="tel"
-              className="h-10"
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button className="h-10" onClick={signIn}>
-            Sign in with sample account
-          </Button>
+        <CardContent>
+          <form className="flex flex-col gap-4" onSubmit={signIn}>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                className="h-10"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="h-10"
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="h-10">
+              Sign in with sample account
+            </Button>
+          </form>
         </CardContent>
       </Card>
       <p className="text-sm text-muted-foreground">
-        Pick your level inside the portal — notices and the timetable re-scope
-        to it.
+        New here?{" "}
+        <Link href="/signup" className="text-accent underline">
+          Create an account with your reg number
+        </Link>
+        . Pick your level inside the portal — notices and the timetable
+        re-scope to it.
       </p>
     </div>
   );
