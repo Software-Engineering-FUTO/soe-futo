@@ -274,6 +274,7 @@ export default function SiwesPage() {
                   <Select
                     value={type}
                     onValueChange={(value) => {
+                      if (!value) return;
                       setType(value as SubmissionType);
                       setDemoNotice(null);
                     }}

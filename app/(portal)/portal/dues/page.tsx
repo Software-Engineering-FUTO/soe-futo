@@ -448,7 +448,7 @@ export default function DuesPage() {
                   <Select
                     value={selectedItem?.id ?? ""}
                     onValueChange={(value) => {
-                      setItemId(value);
+                      setItemId(value ?? "");
                       setDemoNotice(null);
                     }}
                     disabled={choosableItems.length === 0}
