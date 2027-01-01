@@ -1,7 +1,12 @@
 "use client";
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                           |
+ * | Last changed by | Aboyisalive                                           |
+ */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Menu } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,8 +56,17 @@ const NAV = [
   { href: "#profile", label: "Profile" },
 ];
 
+/* Slice C demo module routes (UI shells only — see docs/BUILD_PLAN.md). */
+const MODULE_NAV = [
+  { href: "/portal/voting", label: "Voting" },
+  { href: "/portal/dues", label: "Dues" },
+  { href: "/portal/siwes", label: "SIWES & projects" },
+  { href: "/portal/events", label: "Events" },
+];
+
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [stored] = useState(() => {
     const s = getSession();
     return { session: s, level: s?.level ?? ("100L" as Level) };
@@ -95,6 +109,22 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               {item.label}
             </Link>
           ))}
+          {MODULE_NAV.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  buttonVariants({ variant: active ? "secondary" : "ghost" }),
+                  "justify-start",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <div className="mt-auto flex flex-col gap-2 px-2 pt-4">
             <p className="text-sm text-muted-foreground">
               {session ? `Signed in as ${session.name}` : "Sample viewer"}
@@ -140,6 +170,25 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       {item.label}
                     </Link>
                   ))}
+                  {MODULE_NAV.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setOpen(false)}
+                        className={cn(
+                          buttonVariants({
+                            variant: active ? "secondary" : "ghost",
+                          }),
+                          "justify-start",
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                 </nav>
               </SheetContent>
             </Sheet>
