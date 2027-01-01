@@ -23,6 +23,11 @@
  */
 
 import { authAvailability, readAuthEnv, type AuthEnv } from "../security/env.ts";
+import {
+  isLocalTestLoginEnabled,
+  localTestAuthDeps,
+  localTestSessionSecret,
+} from "./local-test.ts";
 import type { AuthMailer } from "./mailer.ts";
 import { createAuthService } from "./service.ts";
 import type { AuthStore } from "./store.ts";
@@ -81,6 +86,14 @@ export function getAuthService(
   env?: EnvSource,
   wired?: WiredAuthDeps,
 ): AuthService | null {
+  // Local-only test login: non-production + AUTH_LOCAL_TEST_LOGIN=true.
+  // Never active in a deployed build; see lib/auth/local-test.ts.
+  if (!wired && !env && isLocalTestLoginEnabled()) {
+    return createAuthService({
+      ...localTestAuthDeps(),
+      sessionSecret: localTestSessionSecret() as string,
+    });
+  }
   const resolved = readEnv(env);
   if (!authServiceStatus(resolved, wired).available || !wired) return null;
   // authAvailability has already validated presence and secret length.

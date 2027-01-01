@@ -21,6 +21,7 @@ import { readAuthEnv } from "@/lib/security/env";
 import { FixedWindowRateLimiter } from "@/lib/security/rate-limit";
 import { ADMIN_ROLES, authorize, PORTAL_ROLES } from "@/lib/security/roles";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/security/session";
+import { localTestSessionSecret } from "@/lib/auth/local-test";
 
 // 60 state-changing API requests per minute per IP per isolate. Auth
 // endpoints get their own stricter, shared-store limit in Phase 2.
@@ -72,7 +73,7 @@ export async function proxy(request: NextRequest) {
     : PORTAL_ROLES;
   const principal = await verifySessionToken(
     request.cookies.get(SESSION_COOKIE)?.value,
-    readAuthEnv().AUTH_SESSION_SECRET,
+    readAuthEnv().AUTH_SESSION_SECRET ?? localTestSessionSecret(),
   );
   if (!authorize(principal, allowedRoles).allowed) {
     const loginUrl = new URL("/login", request.url);

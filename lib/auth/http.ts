@@ -63,6 +63,7 @@ import {
   verifySessionToken,
 } from "../security/session.ts";
 import { getAuthService } from "./factory.ts";
+import { localTestSessionSecret } from "./local-test.ts";
 import { validatePassword } from "./password.ts";
 import { GENERIC_REFRESH_MESSAGE } from "./service.ts";
 import type { AuthContext, AuthService, IssuedSession } from "./types.ts";
@@ -97,7 +98,7 @@ function resolveAllowedOrigin(deps: AuthHttpDeps): string | null {
 
 function resolveSessionSecret(deps: AuthHttpDeps): string | null {
   if (deps.sessionSecret !== undefined) return deps.sessionSecret;
-  return readAuthEnv().AUTH_SESSION_SECRET ?? null;
+  return readAuthEnv().AUTH_SESSION_SECRET ?? localTestSessionSecret();
 }
 
 function resolveService(deps: AuthHttpDeps): AuthService | null {

@@ -18,12 +18,13 @@ import { redirect } from "next/navigation";
 import { readAuthEnv } from "@/lib/security/env";
 import { authorize, type Principal, type Role } from "@/lib/security/roles";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/security/session";
+import { localTestSessionSecret } from "@/lib/auth/local-test";
 
 /** The verified principal for this request, or null (fail closed). */
 export async function getPrincipal(): Promise<Principal | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  return verifySessionToken(token, readAuthEnv().AUTH_SESSION_SECRET);
+  return verifySessionToken(token, readAuthEnv().AUTH_SESSION_SECRET ?? localTestSessionSecret());
 }
 
 /**
