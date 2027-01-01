@@ -1,8 +1,8 @@
 "use client";
 /*
  * | Copyright       | Association of Software Engineering Students (ASES) |
- * | Author          | Aboyisalive                    |
- * | Last changed by | Aboyisalive                    |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
  */
 
 import Link from "next/link";

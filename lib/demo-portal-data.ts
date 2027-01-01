@@ -1,6 +1,6 @@
 // | Copyright       | Association of Software Engineering Students (ASES) |
-// | Author          | Aboyisalive                    |
-// | Last changed by | Aboyisalive                    |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 //
 // Demo-only sample data for the portal/admin slice (behind the Phase 0 gate). Nothing here is
 // real: no real class list, accounts, audit trail or usage numbers. The

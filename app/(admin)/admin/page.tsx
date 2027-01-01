@@ -1,6 +1,6 @@
 // | Copyright       | Association of Software Engineering Students (ASES) |
-// | Author          | Aboyisalive                    |
-// | Last changed by | Aboyisalive                    |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
 
 // Admin dashboard demo content behind the Phase 0 admin gate: overview

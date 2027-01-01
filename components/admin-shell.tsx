@@ -1,6 +1,6 @@
 // | Copyright       | Association of Software Engineering Students (ASES) |
-// | Author          | Aboyisalive                    |
-// | Last changed by | Aboyisalive                    |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 
 // Admin shell behind the Phase 0 gate (proxy.ts + admin layout verify an
 // admin session server-side). Content is still sample data, and the

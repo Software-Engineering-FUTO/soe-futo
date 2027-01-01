@@ -1,6 +1,6 @@
 // | Copyright       | Association of Software Engineering Students (ASES) |
-// | Author          | Aboyisalive                    |
-// | Last changed by | Aboyisalive                    |
+// | Author          | Aboyisalive                                         |
+// | Last changed by | Aboyisalive                                         |
 "use client";
 
 // Student portal demo content behind the Phase 0 gate: today, notices,
