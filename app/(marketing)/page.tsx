@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  FolderGit2,
+  Megaphone,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +23,12 @@ import {
 } from "@/components/ui/card";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { TodayPanel } from "@/components/today-panel";
-import { SectionHeading } from "@/components/site-blocks";
+import {
+  DemoBadge,
+  SampleNote,
+  SectionHeading,
+  formatDate,
+} from "@/components/site-blocks";
 import {
   landingAnnouncements,
   landingCourses,
@@ -21,6 +36,22 @@ import {
   landingProjects,
   landingStaffRoles,
 } from "@/lib/landing-content";
+
+export const metadata: Metadata = {
+  title: "Department of Software Engineering, FUTO — demo",
+  description:
+    "Demo public site for the Department of Software Engineering, FUTO: sample announcements, timetables, courses, projects, staff and events.",
+};
+
+const QUICK_LINKS = [
+  { href: "/announcements", label: "Announcements", Icon: Megaphone },
+  { href: "/timetable", label: "Timetable", Icon: CalendarDays },
+  { href: "/courses", label: "Courses", Icon: BookOpen },
+  { href: "/projects", label: "Projects", Icon: FolderGit2 },
+  { href: "/staff", label: "Staff", Icon: Users },
+  { href: "/events", label: "Events", Icon: Sparkles },
+  { href: "/privacy", label: "Privacy", Icon: ShieldCheck },
+];
 
 export default function LandingPage() {
   const showcase = landingProjects.slice(0, 2);
@@ -49,34 +80,55 @@ export default function LandingPage() {
           <h1 className="max-w-[640px] font-display text-[36px] font-medium leading-[1.05] text-white md:text-display">
             Software Engineering — FUTO
           </h1>
+          <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold">
+            Demo site — everything below is sample data, not official notices
+          </p>
           <p className="max-w-[640px] text-lg text-white/85">
             One place for department notices, level timetables, courses and
             student builds.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link href="/projects" className={cn(buttonVariants(), "h-10 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Explore projects</Link>
-            <Link href="/courses" className={cn(buttonVariants({ variant: "outline" }), "h-10 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>View courses</Link>
+            <Link href="/login" className={cn(buttonVariants(), "h-10 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Student portal</Link>
+            <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-10 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>Explore projects</Link>
           </div>
           <TodayPanel />
         </div>
       </section>
+
+      {/* Quick links: 2-col touch grid on mobile, one row on desktop */}
+      <nav aria-label="Quick links" className="mx-auto max-w-[1200px] px-4 pt-10 md:px-8">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {QUICK_LINKS.map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="flex h-full flex-col items-start gap-2 rounded-xl border border-border p-3 text-sm font-medium hover:border-primary/40 hover:text-accent lg:items-center lg:text-center"
+              >
+                <Icon size={20} aria-hidden="true" className="text-accent" />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {/* Latest announcements */}
       <section className="reveal mx-auto max-w-[1200px] px-4 py-16 md:px-8 md:py-24">
         <div className="flex flex-col gap-8">
           <SectionHeading
             title="Latest announcements"
-            explanation="Official notices for all levels, in one place."
+            explanation="Sample notices for all levels, showing how official notices will read here."
           />
-          <div className="grid gap-4 md:grid-cols-3">
+          <SampleNote />
+          <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
             {landingAnnouncements.slice(0, 3).map((a) => (
-              <Card key={a.id}>
+              <Card key={a.id} className="min-w-[85%] snap-start sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
                   <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
                     {a.level}
                   </Badge>
                   <CardTitle className="text-lg">{a.title}</CardTitle>
-                  <CardDescription>{a.date}</CardDescription>
+                  <CardDescription>{formatDate(a.date)}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">{a.body}</p>
@@ -138,9 +190,10 @@ export default function LandingPage() {
             title="What we build and learn"
             explanation="Courses below, student builds further down the page."
           />
-          <div className="grid gap-4 md:grid-cols-3">
+          <SampleNote />
+          <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
             {landingCourses.slice(0, 3).map((c) => (
-              <Card key={c.code} className="border-primary/25">
+              <Card key={c.code} className="min-w-[85%] snap-start border-primary/25 sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
                   <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
                     {c.level}
@@ -168,11 +221,12 @@ export default function LandingPage() {
         <div className="flex flex-col gap-8">
           <SectionHeading
             title="Project showcase"
-            explanation="Student builds, stack first."
+            explanation="Sample student builds, stack first."
           />
-          <div className="grid gap-4 md:grid-cols-2">
+          <SampleNote />
+          <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
             {showcase.map((p) => (
-              <Card key={p.id}>
+              <Card key={p.id} className="min-w-[85%] snap-start sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
                   <div className="flex flex-wrap gap-2">
                     {p.stack.map((s) => (
@@ -191,7 +245,7 @@ export default function LandingPage() {
                   </div>
                   <CardTitle className="text-lg">{p.title}</CardTitle>
                   <CardDescription>
-                    Built by department students
+                    Sample build by a sample student team
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -216,7 +270,7 @@ export default function LandingPage() {
           <div className="flex flex-col gap-8">
             <SectionHeading
               title="Staff and leadership"
-              explanation="The people who run the department and teach its courses."
+              explanation="Sample role cards. Real names and contacts land with the pilot."
             />
             <div className="grid gap-4 md:grid-cols-2">
               {leaders.map((s) => (
@@ -243,15 +297,18 @@ export default function LandingPage() {
           <div className="flex flex-col gap-8">
             <SectionHeading
               title="Events"
-              explanation="Hackathons, demos and seminars. RSVP arrives in the pilot."
+              explanation="Sample hackathons, demos and seminars. RSVP arrives in the pilot."
             />
             <div className="grid gap-4 md:grid-cols-2">
               {landingEvents.map((e) => (
                 <Card key={e.id} className="border-primary/25">
                   <CardHeader>
-                    <Badge variant="secondary" className="w-fit rounded-md">
-                      {e.date}
-                    </Badge>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary" className="w-fit rounded-md">
+                        {formatDate(e.date)}
+                      </Badge>
+                      <DemoBadge />
+                    </div>
                     <CardTitle className="text-lg">{e.title}</CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -261,6 +318,11 @@ export default function LandingPage() {
                   </CardContent>
                 </Card>
               ))}
+            </div>
+            <div>
+              <Link href="/events" className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+                All events <ArrowRight size={16} />
+              </Link>
             </div>
           </div>
         </div>

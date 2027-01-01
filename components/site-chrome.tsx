@@ -21,6 +21,7 @@ const NAV = [
   { href: "/courses", label: "Courses" },
   { href: "/projects", label: "Projects" },
   { href: "/staff", label: "Staff" },
+  { href: "/events", label: "Events" },
 ];
 
 export function SiteHeader() {
@@ -38,7 +39,7 @@ export function SiteHeader() {
               fetchPriority="high"
             />
           </Avatar>
-          <span className="font-display text-base font-medium">
+          <span className="truncate font-display text-sm font-medium sm:text-base">
             Software Engineering — FUTO
           </span>
         </Link>
@@ -53,12 +54,19 @@ export function SiteHeader() {
                   ? "text-accent"
                   : "text-muted-foreground",
               )}
+              aria-current={pathname === item.href ? "page" : undefined}
             >
               {item.label}
             </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Link
+            href="/login"
+            className={cn(buttonVariants(), "hidden h-10 md:inline-flex")}
+          >
+            Student portal
+          </Link>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               className={cn(
@@ -83,10 +91,28 @@ export function SiteHeader() {
                       buttonVariants({ variant: "ghost" }),
                       "justify-start",
                     )}
+                    aria-current={pathname === item.href ? "page" : undefined}
                   >
                     {item.label}
                   </Link>
                 ))}
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className={cn(buttonVariants(), "mt-2 h-10 justify-start")}
+                >
+                  Student portal
+                </Link>
+                <Link
+                  href="/privacy"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "justify-start",
+                  )}
+                >
+                  Privacy policy
+                </Link>
               </nav>
             </SheetContent>
           </Sheet>
@@ -113,6 +139,9 @@ export function SiteFooter() {
           <p className="text-sm text-white/85">
             Notices, timetables, courses, projects and staff contacts in one
             place.
+          </p>
+          <p className="w-fit rounded-md border border-gold px-2 py-0.5 text-xs font-medium text-gold">
+            Demo site — sample data, not official notices
           </p>
         </div>
         <nav className="flex flex-col gap-2" aria-label="Footer">

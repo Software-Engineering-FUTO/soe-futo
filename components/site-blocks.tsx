@@ -66,9 +66,30 @@ export function SectionHeading({
 
 export function SampleNote({ children }: { children?: React.ReactNode }) {
   return (
-    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+    <p className="flex w-fit items-center gap-2 rounded-md border border-gold bg-[#faf3e3] px-2.5 py-1 text-sm font-medium text-foreground">
       <WeekMark />
-      {children ?? "Demo content shown with sample data."}
+      {children ??
+        "Demo — sample data only. Nothing here is an official department notice."}
     </p>
   );
+}
+
+export function DemoBadge() {
+  return (
+    <span className="w-fit rounded-md border border-gold bg-gold px-2 py-0.5 text-xs font-medium text-gold-foreground">
+      Demo · sample data
+    </span>
+  );
+}
+
+/** "2026-11-23" -> "23 Nov 2026" (UTC, so the day never shifts). */
+export function formatDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }

@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { EmptyState, SampleNote } from "@/components/site-blocks";
+import { EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
 import {
   LEVELS,
   announcements,
@@ -104,7 +104,7 @@ export default function AnnouncementsPage() {
                   {a.level}
                 </Badge>
                 <CardTitle className="text-lg">{a.title}</CardTitle>
-                <CardDescription>{a.date}</CardDescription>
+                <CardDescription>{formatDate(a.date)}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{a.channel}</p>
@@ -132,7 +132,7 @@ export default function AnnouncementsPage() {
                   {selected.level}
                 </Badge>
                 <SheetTitle>{selected.title}</SheetTitle>
-                <SheetDescription>{selected.date}</SheetDescription>
+                <SheetDescription>{formatDate(selected.date)}</SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-3 p-4">
                 <p className="text-base">{selected.body}</p>

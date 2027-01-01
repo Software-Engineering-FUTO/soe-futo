@@ -6,11 +6,12 @@ import {
   timetable,
 } from "./sample-data";
 
-// Landing-safe view of the shared entries. The shared tables still carry
-// their labelling prefixes for the labelled views; the landing page must
-// read as the live department page, so this layer strips those prefixes and
-// drops fields that would read as official facts (venues, personal names,
-// emails, offices, hours, repo links). Copy sources: spec/overview.md.
+// Landing view of the shared entries. Titles are cleaned of their "Sample:"
+// prefixes for readability, which makes explicit demo labelling on the page
+// itself mandatory (hero pill, SampleNote per section, DemoBadge on cards) —
+// cleaned copy must never read as an official notice. Fields that would read
+// as official facts (venues, personal names, emails, offices, hours, repo
+// links) are dropped. Copy sources: spec/overview.md.
 
 const tag = /^sample:\s*/i;
 const dashTag = /^sample\s*[—–-]\s*/i;

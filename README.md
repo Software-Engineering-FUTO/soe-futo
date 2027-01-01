@@ -14,8 +14,8 @@ One codebase serves the public site, the student portal, and the admin dashboard
 
 Public site (`app/(marketing)`):
 
-- Landing page, announcements, timetable, courses, project showcase, staff contacts, privacy page.
-- Routes: `/`, `/announcements`, `/timetable`, `/courses/[code]`, `/projects`, `/staff`, `/privacy`.
+- Landing page, announcements, timetable, courses, project showcase, staff contacts, events, privacy page.
+  Routes: `/`, `/announcements`, `/timetable`, `/courses`, `/courses/[code]`, `/projects`, `/staff`, `/events`, `/privacy`.
 
 Student portal (`app/(portal)/portal`):
 
