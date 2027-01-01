@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -12,7 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EmptyState, SampleNote } from "@/components/site-blocks";
-import { STAFF_NEED, staff } from "@/lib/sample-data";
+import { staff } from "@/lib/sample-data";
 
 function initials(name: string) {
   return name
@@ -39,11 +44,11 @@ export default function StaffPage() {
   }, [query]);
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-16 md:px-8">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Staff contacts</h1>
         <p className="text-base text-muted-foreground">
-          Roles, contacts and consultation hours. {STAFF_NEED}
+          Roles, contacts and consultation hours. Real names and contacts land with the pilot.
         </p>
         <SampleNote />
       </div>
@@ -51,16 +56,18 @@ export default function StaffPage() {
       <div className="relative max-w-[640px]">
         <Search
           size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name, role or focus"
           aria-label="Search staff"
-          className="h-10 pl-9"
+          className="h-11 pl-9"
         />
       </div>
+
+      <p aria-live="polite" className="text-sm text-muted-foreground">{rows.length} sample staff {rows.length === 1 ? "contact" : "contacts"}</p>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -86,12 +93,7 @@ export default function StaffPage() {
               </CardHeader>
               <CardContent className="flex flex-col gap-1 text-sm">
                 <p>
-                  <a
-                    href={`mailto:${s.email}`}
-                    className="text-accent underline-offset-4 hover:underline"
-                  >
-                    {s.email}
-                  </a>{" "}
+                  <span className="font-mono text-sm">{s.email}</span>{" "}
                   <span className="text-muted-foreground">(sample address)</span>
                 </p>
                 <p className="text-muted-foreground">{s.office}</p>

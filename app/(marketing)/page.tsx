@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 import Link from "next/link";
 import {
   ArrowRight,
@@ -38,7 +43,7 @@ import {
 } from "@/lib/landing-content";
 
 export const metadata: Metadata = {
-  title: "Department of Software Engineering, FUTO — demo",
+  title: "MyASES — Department of Software Engineering, FUTO (demo)",
   description:
     "Demo public site for the Department of Software Engineering, FUTO: sample announcements, timetables, courses, projects, staff and events.",
 };
@@ -77,6 +82,9 @@ export default function LandingPage() {
               fetchPriority="high"
             />
           </Avatar>
+          <p className="font-mono text-sm font-medium uppercase tracking-widest text-gold">
+            MyASES
+          </p>
           <h1 className="max-w-[640px] font-display text-[36px] font-medium leading-[1.05] text-white md:text-display">
             Software Engineering — FUTO
           </h1>
@@ -87,9 +95,10 @@ export default function LandingPage() {
             One place for department notices, level timetables, courses and
             student builds.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link href="/login" className={cn(buttonVariants(), "h-10 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Student portal</Link>
-            <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-10 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>Explore projects</Link>
+          <div className="flex w-full max-w-[640px] flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <Link href="/login" className={cn(buttonVariants(), "h-11 border-gold bg-gold text-gold-foreground hover:bg-gold/90")}>Student portal</Link>
+            <Link href="/login" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white")}>Log in</Link>
+            <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>Explore projects</Link>
           </div>
           <TodayPanel />
         </div>
@@ -102,7 +111,7 @@ export default function LandingPage() {
             <li key={href}>
               <Link
                 href={href}
-                className="flex h-full flex-col items-start gap-2 rounded-xl border border-border p-3 text-sm font-medium hover:border-primary/40 hover:text-accent lg:items-center lg:text-center"
+                className="flex h-full min-h-16 flex-col items-start gap-2 rounded-xl border border-border p-3 text-sm font-medium hover:border-primary/40 hover:text-accent lg:items-center lg:text-center"
               >
                 <Icon size={20} aria-hidden="true" className="text-accent" />
                 {label}
@@ -124,11 +133,16 @@ export default function LandingPage() {
             {landingAnnouncements.slice(0, 3).map((a) => (
               <Card key={a.id} className="min-w-[85%] snap-start sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
-                  <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
-                    {a.level}
-                  </Badge>
-                  <CardTitle className="text-lg">{a.title}</CardTitle>
-                  <CardDescription>{formatDate(a.date)}</CardDescription>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
+                      {a.level}
+                    </Badge>
+                    <DemoBadge />
+                  </div>
+                  <CardTitle className="text-lg">
+                    <Link href={`/announcements/${a.id}`} className="underline-offset-4 hover:underline">{a.title}</Link>
+                  </CardTitle>
+                  <CardDescription><time dateTime={a.date}>{formatDate(a.date)}</time></CardDescription>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">{a.body}</p>
@@ -195,10 +209,15 @@ export default function LandingPage() {
             {landingCourses.slice(0, 3).map((c) => (
               <Card key={c.code} className="min-w-[85%] snap-start border-primary/25 sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
-                  <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
-                    {c.level}
-                  </Badge>
-                  <CardTitle className="text-lg">{c.title}</CardTitle>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
+                      {c.level}
+                    </Badge>
+                    <DemoBadge />
+                  </div>
+                  <CardTitle className="text-lg">
+                    <Link href={`/courses/${c.code}`} className="underline-offset-4 hover:underline">{c.title}</Link>
+                  </CardTitle>
                   <CardDescription>
                     <span className="font-mono">{c.code}</span> · {c.units}{" "}
                     units
@@ -243,6 +262,7 @@ export default function LandingPage() {
                       </Badge>
                     ))}
                   </div>
+                  <DemoBadge />
                   <CardTitle className="text-lg">{p.title}</CardTitle>
                   <CardDescription>
                     Sample build by a sample student team
@@ -276,7 +296,8 @@ export default function LandingPage() {
               {leaders.map((s) => (
                 <Card key={s.id} className="border-primary/25">
                   <CardHeader>
-                    <CardTitle className="text-lg">{s.role}</CardTitle>
+                    <DemoBadge />
+                <CardTitle className="text-lg">{s.role}</CardTitle>
                     <CardDescription>{s.line}</CardDescription>
                   </CardHeader>
                 </Card>

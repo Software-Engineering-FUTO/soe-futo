@@ -1,11 +1,13 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -15,7 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EmptyState, SampleNote } from "@/components/site-blocks";
-import { PROJECT_NEED, projects } from "@/lib/sample-data";
+import { projects } from "@/lib/sample-data";
 
 export default function ProjectsPage() {
   const [query, setQuery] = useState("");
@@ -31,11 +33,11 @@ export default function ProjectsPage() {
   }, [query]);
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-16 md:px-8">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Project showcase</h1>
         <p className="text-base text-muted-foreground">
-          Student builds, stack first, then the builders. {PROJECT_NEED}
+          Student builds, stack first, then the builders. Real showcase entries land after approval in the pilot.
         </p>
         <SampleNote />
       </div>
@@ -43,16 +45,18 @@ export default function ProjectsPage() {
       <div className="relative max-w-[640px]">
         <Search
           size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by title or stack"
           aria-label="Search projects"
-          className="h-10 pl-9"
+          className="h-11 pl-9"
         />
       </div>
+
+      <p aria-live="polite" className="text-sm text-muted-foreground">{rows.length} sample {rows.length === 1 ? "project" : "projects"}</p>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -86,17 +90,9 @@ export default function ProjectsPage() {
                   <Badge variant="outline" className="rounded-md">
                     {p.status}
                   </Badge>
-                  <Link
-                    href={p.repo}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "h-10",
-                    )}
-                  >
-                    Sample repo link
-                  </Link>
+                  <span className="text-sm text-muted-foreground">
+                    Sample repo link (placeholder — not a real repository)
+                  </span>
                 </div>
               </CardContent>
             </Card>

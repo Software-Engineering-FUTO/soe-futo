@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,7 +71,7 @@ export function SectionHeading({
 
 export function SampleNote({ children }: { children?: React.ReactNode }) {
   return (
-    <p className="flex w-fit items-center gap-2 rounded-md border border-gold bg-[#faf3e3] px-2.5 py-1 text-sm font-medium text-foreground">
+    <p className="flex w-fit max-w-full flex-wrap items-center gap-2 rounded-md border border-gold bg-[#faf3e3] px-2.5 py-1 text-sm font-medium text-foreground">
       <WeekMark />
       {children ??
         "Demo — sample data only. Nothing here is an official department notice."}

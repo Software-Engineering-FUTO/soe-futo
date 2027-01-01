@@ -28,7 +28,7 @@ export default function EventsPage() {
   const rows = [...events].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-16 md:px-8">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Events</h1>
         <p className="text-base text-muted-foreground">
@@ -57,7 +57,7 @@ export default function EventsPage() {
                   <DemoBadge />
                 </div>
                 <CardTitle className="text-lg">{e.title}</CardTitle>
-                <CardDescription className="flex items-center gap-1.5">
+                <CardDescription className="flex flex-wrap items-center gap-1.5">
                   <MapPin size={14} aria-hidden="true" />
                   {e.venue}
                 </CardDescription>

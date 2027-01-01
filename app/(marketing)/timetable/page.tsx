@@ -1,3 +1,8 @@
+/*
+ * | Copyright       | Association of Software Engineering Students (ASES) |
+ * | Author          | Aboyisalive                                         |
+ * | Last changed by | Aboyisalive                                         |
+ */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -54,7 +59,7 @@ export default function TimetablePage() {
   }, [level, query]);
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-16 md:px-8">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-medium">Timetable</h1>
         <p className="text-base text-muted-foreground">
@@ -70,7 +75,7 @@ export default function TimetablePage() {
       >
         <TabsList className="flex h-auto flex-wrap justify-start">
           {LEVELS.map((l) => (
-            <TabsTrigger key={l} value={l}>
+            <TabsTrigger key={l} value={l} className="min-h-10">
               {l}
             </TabsTrigger>
           ))}
@@ -80,16 +85,18 @@ export default function TimetablePage() {
       <div className="relative max-w-[640px]">
         <Search
           size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by course code or title"
           aria-label="Search timetable"
-          className="h-10 pl-9"
+          className="h-11 pl-9"
         />
       </div>
+
+      <p aria-live="polite" className="text-sm text-muted-foreground">{rows.length} sample {rows.length === 1 ? "lecture" : "lectures"} for {level}</p>
 
       {rows.length === 0 ? (
         <EmptyState
