@@ -91,7 +91,6 @@ export const EMAIL_CODE_MAX_ATTEMPTS = 5;
 export const EMAIL_CODE_RESEND_COOLDOWN_MS = 60 * 1000;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-const LEVELS = ["100L", "200L", "300L", "400L", "500L"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function normalizeEmail(value: unknown): string | null {
@@ -107,6 +106,13 @@ function normalizeRegNumber(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const reg = value.replace(/[\s-]/g, "").toUpperCase();
   return reg.length >= 4 && reg.length <= 32 ? reg : null;
+}
+
+/** Whitespace-collapsed uppercase form for exact full-name matching. */
+function normalizeFullName(value: unknown): string {
+  return typeof value === "string"
+    ? value.trim().replace(/\s+/g, " ").toUpperCase()
+    : "";
 }
 
 async function sha256Base64Url(value: string): Promise<string> {
@@ -262,7 +268,10 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
   async function signup(input: SignupInput, ctx?: AuthContext): Promise<SignupResult> {
     const email = normalizeEmail(input?.email);
     const regNumber = normalizeRegNumber(input?.regNumber);
-    const level = typeof input?.level === "string" ? input.level.trim().toUpperCase() : "";
+    // Client-supplied `level` is accepted for API compatibility but
+    // deliberately ignored: it never selects the class-list row and
+    // never sets the account level. The reg number alone selects the
+    // candidate record(s); the level comes from the record.
     const fullName = typeof input?.fullName === "string" ? input.fullName.trim() : "";
     const phone =
       typeof input?.phone === "string" && input.phone.trim().length > 0
@@ -271,7 +280,6 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
     if (
       !email ||
       !regNumber ||
-      !(LEVELS as readonly string[]).includes(level) ||
       fullName.length < 2 ||
       fullName.length > 120 ||
       (phone !== null && phone.length > 32)
@@ -290,18 +298,40 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       message: GENERIC_SIGNUP_MESSAGE,
     };
 
-    if (level === "400L" && !allow400LSignup) {
+    const candidates = (
+      await store.findStudentsByRegNumber(regNumber)
+    ).filter((row) => row.regNumber);
+    // Dedupe defensively by row id; adapters should not repeat rows.
+    const distinct = [...new Map(candidates.map((row) => [row.id, row])).values()];
+    let student: (typeof distinct)[number] | undefined;
+    if (distinct.length === 1) {
+      student = distinct[0];
+    } else if (distinct.length > 1) {
+      // Duplicated reg number: only an exact normalized full-name
+      // match against exactly one candidate disambiguates. Anything
+      // else stays ambiguous and gets the same generic reply.
+      const wanted = normalizeFullName(fullName);
+      const named = distinct.filter((row) => normalizeFullName(row.fullName) === wanted);
+      if (named.length === 1) {
+        student = named[0];
+      } else {
+        await audit("anonymous", "auth.signup_started", ctx, {
+          outcome: "ambiguous_reg_number",
+        });
+        return accepted;
+      }
+    }
+    if (!student) {
+      // Audit carries no reg number, email, or client level.
       await audit("anonymous", "auth.signup_started", ctx, {
-        outcome: "level_closed",
-        level,
+        outcome: "no_class_list_match",
       });
       return accepted;
     }
-
-    const student = await store.findStudentByLevelReg(level, regNumber);
-    if (!student || !student.regNumber) {
+    const level = student.level;
+    if (level === "400L" && !allow400LSignup) {
       await audit("anonymous", "auth.signup_started", ctx, {
-        outcome: "no_class_list_match",
+        outcome: "level_closed",
         level,
       });
       return accepted;

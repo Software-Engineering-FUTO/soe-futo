@@ -621,10 +621,20 @@ export async function handleSignup(
   const errors: FieldErrors = new Map();
   checkUnknown(body, ["level", "regNumber", "fullName", "email", "phone", "password"], errors);
 
-  const rawLevel = readRequiredString(body, "level", "Select your level.", errors);
-  const level = rawLevel?.trim().toUpperCase() ?? null;
-  if (level !== null && !LEVELS.has(level)) {
-    errors.set("level", "Select your level.");
+  // `level` stays accepted for API compatibility with older clients
+  // but is optional and ignored downstream: the reg number selects
+  // the class-list record and its level wins (see service.ts). A
+  // non-string level is still a malformed request; an unrecognised
+  // level string is simply dropped rather than rejected, because it
+  // carries no authority either way.
+  let level: string | undefined;
+  if (body.level !== undefined && body.level !== null) {
+    if (typeof body.level !== "string") {
+      errors.set("level", "Select your level.");
+    } else {
+      const candidate = body.level.trim().toUpperCase();
+      level = LEVELS.has(candidate) ? candidate : undefined;
+    }
   }
 
   const rawReg = readRequiredString(
@@ -677,7 +687,7 @@ export async function handleSignup(
   try {
     result = await service.signup(
       {
-        level: level as string,
+        ...(level !== undefined ? { level } : {}),
         regNumber: regNumber as string,
         fullName: fullName as string,
         email: email as string,

@@ -52,7 +52,13 @@ export interface AuthServiceDeps {
 }
 
 export interface SignupInput {
-  level: string;
+  /**
+   * Accepted for API compatibility with older clients, but IGNORED for
+   * lookup and level: the reg number selects the class-list record and
+   * the level comes from that record. Optional so new clients may omit
+   * it entirely.
+   */
+  level?: string;
   regNumber: string;
   fullName: string;
   email: string;

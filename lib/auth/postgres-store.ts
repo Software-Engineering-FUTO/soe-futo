@@ -193,16 +193,17 @@ export function createPostgresAuthStore(sql: SqlExecutor): AuthStore {
   }
 
   return {
-    async findStudentByLevelReg(level, regNumber) {
+    async findStudentsByRegNumber(regNumber) {
+      // Candidates by reg_number alone; the service picks the record
+      // (level comes from the row, never from the client).
       const rows = await sql.query(
         `SELECT id, level, full_name, reg_number
            FROM students
-          WHERE level = $1 AND reg_number = $2
-          ORDER BY id ASC
-          LIMIT 1`,
-        [level, regNumber],
+          WHERE reg_number = $1
+          ORDER BY id ASC`,
+        [regNumber],
       );
-      return rows[0] ? mapStudent(rows[0]) : null;
+      return rows.map(mapStudent);
     },
 
     findUserByEmail: (email) => findUser("u.email = $1", [email]),

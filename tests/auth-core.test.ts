@@ -46,12 +46,10 @@ class FakeStore implements AuthStore {
   audit: AuditEvent[] = [];
   private seq = 0;
 
-  async findStudentByLevelReg(level: string, regNumber: string) {
-    return (
-      this.students
-        .filter((s) => s.level === level && s.regNumber === regNumber)
-        .sort((a, b) => a.id - b.id)[0] ?? null
-    );
+  async findStudentsByRegNumber(regNumber: string) {
+    return this.students
+      .filter((s) => s.regNumber === regNumber)
+      .sort((a, b) => a.id - b.id);
   }
   async findUserByEmail(email: string) {
     return this.users.find((u) => u.email === email) ?? null;
@@ -491,6 +489,114 @@ test("mail delivery failure stays generic and is audited", async () => {
   advance(61_000);
   await service.resendCode({ email: signupInput.email });
   assert.equal(mailer.sent.length, 1, "resend recovers after provider failure");
+});
+
+test("wrong client level still resolves the record level from the reg number", async () => {
+  const { service, mailer, store } = harness();
+  // Client claims 100L; the reg number belongs to the 200L row.
+  const result = await service.signup({ ...signupInput, level: "100L" });
+  assert.deepEqual(result, {
+    ok: true,
+    outcome: "accepted",
+    message: GENERIC_SIGNUP_MESSAGE,
+  });
+  assert.equal(store.users.length, 1);
+  assert.equal(store.users[0].level, "200L", "level comes from the record");
+  assert.equal(mailer.sent.length, 1);
+  const session = await service.verifyEmail({
+    email: signupInput.email,
+    code: mailer.lastCode,
+  });
+  assert.equal(session.ok, true);
+  if (session.ok) assert.equal(session.user.level, "200L");
+});
+
+test("duplicate reg number disambiguates only by exact normalized full name", async () => {
+  const { service, mailer, store } = harness();
+  store.students.push(
+    { id: 5, level: "200L", fullName: "DUP ONE", regNumber: "20259999999" },
+    { id: 6, level: "300L", fullName: "DUP TWO", regNumber: "20259999999" },
+  );
+  // Name match (different case/spacing) picks the 300L row even though
+  // the client claims 100L.
+  await service.signup({
+    level: "100L",
+    regNumber: "20259999999",
+    fullName: "  dup   two ",
+    email: "dup2@example.com",
+    password: PASSWORD,
+  });
+  assert.equal(store.users.length, 1);
+  assert.equal(store.users[0].studentId, 6);
+  assert.equal(store.users[0].level, "300L");
+  assert.equal(mailer.sent.length, 1);
+
+  // Same reg, name matching neither row: generic reply, no account.
+  const noMatch = await service.signup({
+    level: "300L",
+    regNumber: "20259999999",
+    fullName: "Stranger Three",
+    email: "stranger@example.com",
+    password: PASSWORD,
+  });
+  assert.deepEqual(noMatch, {
+    ok: true,
+    outcome: "accepted",
+    message: GENERIC_SIGNUP_MESSAGE,
+  });
+  assert.equal(store.users.length, 1, "ambiguous reg creates no account");
+  assert.equal(mailer.sent.length, 1);
+  assert.ok(
+    store.audit.some((e) => e.metadata.outcome === "ambiguous_reg_number"),
+    "ambiguity is audited without the reg number",
+  );
+  assert.ok(!JSON.stringify(store.audit).includes("20259999999"));
+});
+
+test("duplicate reg number with a name matching two rows stays ambiguous", async () => {
+  const { service, store, mailer } = harness();
+  store.students.push(
+    { id: 7, level: "200L", fullName: "SAME NAME", regNumber: "20258888888" },
+    { id: 8, level: "300L", fullName: "Same Name", regNumber: "20258888888" },
+  );
+  await service.signup({
+    regNumber: "20258888888",
+    fullName: "Same Name",
+    email: "same@example.com",
+    password: PASSWORD,
+  });
+  assert.equal(store.users.length, 0);
+  assert.equal(mailer.sent.length, 0);
+});
+
+test("400L record is gated by record level even when the client claims another", async () => {
+  const closed = harness();
+  const result = await closed.service.signup({
+    level: "200L",
+    regNumber: "20211498992",
+    fullName: "Final With Reg",
+    email: "final@example.com",
+    password: PASSWORD,
+  });
+  assert.deepEqual(result, {
+    ok: true,
+    outcome: "accepted",
+    message: GENERIC_SIGNUP_MESSAGE,
+  });
+  assert.equal(closed.store.users.length, 0, "client level cannot bypass the 400L gate");
+  assert.equal(closed.mailer.sent.length, 0);
+
+  // With the explicit flag the same signup opens, at the record level.
+  const open = harness({ allow400LSignup: true });
+  await open.service.signup({
+    level: "200L",
+    regNumber: "20211498992",
+    fullName: "Final With Reg",
+    email: "final@example.com",
+    password: PASSWORD,
+  });
+  assert.equal(open.store.users.length, 1);
+  assert.equal(open.store.users[0].level, "400L");
 });
 
 test("factory fails closed until env is complete AND deps are wired", () => {

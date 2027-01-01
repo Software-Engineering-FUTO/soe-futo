@@ -305,17 +305,31 @@ test("field validation runs before the service and reports stable field errors",
   }), deps);
   assert.equal(smuggledRole.status, 400, "unknown fields (mass assignment) rejected");
 
+  // Client level is ignored downstream (reg number selects the record),
+  // so an unrecognised level string is dropped, not rejected; a
+  // non-string level is still malformed.
   const badLevel = await handleSignup(makeReq("/api/auth/signup", {
     body: { level: "900L", regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "correct horse battery" },
   }), deps);
-  assert.equal(badLevel.status, 400);
+  assert.equal(badLevel.status, 200, "unrecognised client level is ignored, not trusted");
+  assert.equal(
+    (service.calls[service.calls.length - 1].input as Record<string, unknown>).level,
+    undefined,
+    "ignored level never reaches the service as authority",
+  );
+  const numericLevel = await handleSignup(makeReq("/api/auth/signup", {
+    body: { level: 200, regNumber: "20251498992", fullName: "Ada Student", email: "ada@example.com", password: "correct horse battery" },
+  }), deps);
+  assert.equal(numericLevel.status, 400);
 
   const badCode = await handleVerify(makeReq("/api/auth/verify", {
     body: { email: "ada@example.com", code: "12345" },
   }), deps);
   assert.equal(badCode.status, 400);
 
-  assert.equal(service.calls.length, 0);
+  // Only the ignored-level signup reached the service; every other
+  // malformed request above was rejected before it.
+  assert.equal(service.calls.length, 1);
 });
 
 test("cross-origin and missing-origin POSTs are rejected with 403", async () => {

@@ -121,12 +121,13 @@ export class AuthStoreConflictError extends Error {
 
 export interface AuthStore {
   /**
-   * Earliest class-list row for (level, regNumber), or null. The source
-   * data contains a few duplicated reg numbers; returning the earliest
-   * row deterministically means a second signup for a duplicated number
-   * sees that row already linked and gets the generic reply.
+   * Every class-list row whose reg_number equals `regNumber` exactly,
+   * ordered by id, or an empty array. The client-supplied level never
+   * selects the row: the service resolves the record (and its level)
+   * from the reg number alone, disambiguating duplicated reg numbers
+   * by exact normalized full-name match against the candidates.
    */
-  findStudentByLevelReg(level: string, regNumber: string): Promise<StudentRow | null>;
+  findStudentsByRegNumber(regNumber: string): Promise<StudentRow[]>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
   findUserByStudentId(studentId: number): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
