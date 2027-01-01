@@ -15,7 +15,8 @@ import { WeekMark } from "./week-mark";
 import { DemoBadge, formatDate } from "./site-blocks";
 import {
   landingRowsForDay,
-  latestLandingNotice,
+  type LandingAnnouncement,
+  type LandingTimetableRow,
 } from "@/lib/landing-content";
 
 type Day =
@@ -47,9 +48,17 @@ function getServerDay(): Day {
   return "Monday";
 }
 
-export function TodayPanel() {
+export function TodayPanel({
+  rows,
+  latestNotice,
+  demoLabel,
+}: {
+  rows: LandingTimetableRow[];
+  latestNotice: LandingAnnouncement | null;
+  demoLabel: string | null;
+}) {
   const today = useSyncExternalStore(subscribe, getClientDay, getServerDay);
-  const todaysRows = landingRowsForDay(today).slice(0, 4);
+  const todaysRows = landingRowsForDay(rows, today).slice(0, 4);
 
   return (
     <Card className="w-full max-w-[640px] text-left">
@@ -60,11 +69,12 @@ export function TodayPanel() {
           <span className="rounded-md border-gold bg-gold px-2 py-0.5 font-mono text-sm font-normal text-gold-foreground">
             {today}
           </span>
-          <DemoBadge />
+          {demoLabel ? <DemoBadge /> : null}
         </CardTitle>
         <CardDescription>
-          Sample lectures for today and the latest sample notice. Demo data
-          only — confirm real venues and times with your class rep.
+          {demoLabel
+            ? `${demoLabel}. Confirm real venues and times with your class rep.`
+            : "Lectures for today and the latest notice."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -90,15 +100,17 @@ export function TodayPanel() {
             </div>
           ))
         )}
-        <div className="border-t border-border pt-3">
-          <p className="text-sm font-medium">
-            <span className="text-accent">Latest: </span>
-            {latestLandingNotice.title}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {formatDate(latestLandingNotice.date)}
-          </p>
-        </div>
+        {latestNotice ? (
+          <div className="border-t border-border pt-3">
+            <p className="text-sm font-medium">
+              <span className="text-accent">Latest: </span>
+              {latestNotice.title}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {formatDate(latestNotice.date)}
+            </p>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

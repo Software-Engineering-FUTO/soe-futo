@@ -31,16 +31,19 @@ import { DotPattern } from "@/components/ui/dot-pattern";
 import { TodayPanel } from "@/components/today-panel";
 import {
   DemoBadge,
+  PublicDataUnavailable,
   SampleNote,
   SectionHeading,
   formatDate,
 } from "@/components/site-blocks";
+import { selectPublicData } from "@/lib/public-data/factory";
 import {
-  landingAnnouncements,
-  landingCourses,
-  landingEvents,
-  landingProjects,
   landingStaffRoles,
+  toLandingAnnouncements,
+  toLandingCourses,
+  toLandingEvents,
+  toLandingProjects,
+  toLandingTimetableRows,
 } from "@/lib/landing-content";
 
 export const metadata: Metadata = pageMetadata({
@@ -60,8 +63,29 @@ const QUICK_LINKS = [
   { href: "/privacy", label: "Privacy", Icon: ShieldCheck },
 ];
 
-export default function LandingPage() {
-  const showcase = landingProjects.slice(0, 2);
+// Runtime env decides demo-sample vs unavailable (see
+// lib/public-data/load.ts), so this page must not be prerendered.
+export const dynamic = "force-dynamic";
+
+export default async function LandingPage() {
+  const selection = selectPublicData();
+  if (selection.kind === "unavailable") {
+    return <PublicDataUnavailable title="MyASES" reason={selection.reason} />;
+  }
+  const repository = selection.repository;
+  const [notices, courses, projects, events, timetable] = await Promise.all([
+    repository.listNotices({ pageSize: 3 }),
+    repository.listCourses({ pageSize: 3 }),
+    repository.listProjects({ pageSize: 2 }),
+    repository.listEvents({ pageSize: 50 }),
+    repository.listTimetable({ pageSize: 50 }),
+  ]);
+  const isDemo = selection.isDemo;
+  const demoLabel = selection.demoLabel;
+  const landingAnnouncements = toLandingAnnouncements(notices.items, isDemo);
+  const landingCourses = toLandingCourses(courses.items, isDemo);
+  const landingEvents = toLandingEvents(events.items, isDemo);
+  const showcase = toLandingProjects(projects.items, isDemo);
   const leaders = landingStaffRoles.slice(0, 2);
 
   return (
@@ -91,9 +115,11 @@ export default function LandingPage() {
           <p className="max-w-[640px] text-lg font-medium text-white/90 md:text-xl">
             Department of Software Engineering, FUTO
           </p>
-          <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold-on-dark">
-            Demo site — everything below is sample data, not official notices
-          </p>
+          {demoLabel ? (
+            <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold-on-dark">
+              Demo site — everything below is sample data, not official notices
+            </p>
+          ) : null}
           <p className="max-w-[640px] text-lg text-white/85">
             One place for department notices, level timetables, courses and
             student builds.
@@ -103,7 +129,11 @@ export default function LandingPage() {
             <Link href="/login" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white")}>Log in</Link>
             <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-11 border-gold bg-transparent text-white hover:bg-gold/15 hover:text-white")}>Explore projects</Link>
           </div>
-          <TodayPanel />
+          <TodayPanel
+            rows={toLandingTimetableRows(timetable.items, isDemo)}
+            latestNotice={landingAnnouncements[0] ?? null}
+            demoLabel={demoLabel}
+          />
         </div>
       </section>
 
@@ -131,16 +161,16 @@ export default function LandingPage() {
             title="Latest announcements"
             explanation="Sample notices for all levels, showing how official notices will read here."
           />
-          <SampleNote />
+          {demoLabel ? <SampleNote>{demoLabel}</SampleNote> : null}
           <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
-            {landingAnnouncements.slice(0, 3).map((a) => (
+            {landingAnnouncements.map((a) => (
               <Card key={a.id} className="min-w-[85%] snap-start sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
                   <div className="flex flex-wrap gap-2">
                     <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
                       {a.level}
                     </Badge>
-                    <DemoBadge />
+                    {demoLabel ? <DemoBadge /> : null}
                   </div>
                   <CardTitle className="text-lg">
                     <Link href={`/announcements/${a.id}`} className="underline-offset-4 hover:underline">{a.title}</Link>
@@ -207,16 +237,16 @@ export default function LandingPage() {
             title="What we build and learn"
             explanation="Courses below, student builds further down the page."
           />
-          <SampleNote />
+          {demoLabel ? <SampleNote>{demoLabel}</SampleNote> : null}
           <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
-            {landingCourses.slice(0, 3).map((c) => (
+            {landingCourses.map((c) => (
               <Card key={c.code} className="min-w-[85%] snap-start border-primary/25 sm:min-w-[55%] md:min-w-0">
                 <CardHeader>
                   <div className="flex flex-wrap gap-2">
                     <Badge className="w-fit rounded-md border-gold bg-gold text-gold-foreground">
                       {c.level}
                     </Badge>
-                    <DemoBadge />
+                    {demoLabel ? <DemoBadge /> : null}
                   </div>
                   <CardTitle className="text-lg">
                     <Link href={`/courses/${c.code}`} className="underline-offset-4 hover:underline">{c.title}</Link>
@@ -245,7 +275,7 @@ export default function LandingPage() {
             title="Project showcase"
             explanation="Sample student builds, stack first."
           />
-          <SampleNote />
+          {demoLabel ? <SampleNote>{demoLabel}</SampleNote> : null}
           <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
             {showcase.map((p) => (
               <Card key={p.id} className="min-w-[85%] snap-start sm:min-w-[55%] md:min-w-0">
@@ -265,7 +295,7 @@ export default function LandingPage() {
                       </Badge>
                     ))}
                   </div>
-                  <DemoBadge />
+                  {demoLabel ? <DemoBadge /> : null}
                   <CardTitle className="text-lg">{p.title}</CardTitle>
                   <CardDescription>
                     Sample build by a sample student team
@@ -299,7 +329,7 @@ export default function LandingPage() {
               {leaders.map((s) => (
                 <Card key={s.id} className="border-primary/25">
                   <CardHeader>
-                    <DemoBadge />
+                    {demoLabel ? <DemoBadge /> : null}
                 <CardTitle className="text-lg">{s.role}</CardTitle>
                     <CardDescription>{s.line}</CardDescription>
                   </CardHeader>
@@ -331,7 +361,7 @@ export default function LandingPage() {
                       <Badge variant="secondary" className="w-fit rounded-md">
                         {formatDate(e.date)}
                       </Badge>
-                      <DemoBadge />
+                      {demoLabel ? <DemoBadge /> : null}
                     </div>
                     <CardTitle className="text-lg">{e.title}</CardTitle>
                   </CardHeader>

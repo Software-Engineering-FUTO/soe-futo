@@ -8,9 +8,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Course } from "@/lib/sample-data";
+import type { PublicCourse } from "@/lib/public-data/types";
 
-export function CourseDetail({ course }: { course: Course }) {
+export function CourseDetail({
+  course,
+  demoLabel,
+}: {
+  course: PublicCourse;
+  demoLabel: string | null;
+}) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -31,7 +37,7 @@ export function CourseDetail({ course }: { course: Course }) {
         <TabsContent value="outline">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Sample outline</CardTitle>
+              <CardTitle className="text-lg">{demoLabel ? "Sample outline" : "Outline"}</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="flex list-disc flex-col gap-2 pl-5 text-base">
@@ -45,7 +51,7 @@ export function CourseDetail({ course }: { course: Course }) {
         <TabsContent value="resources">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Sample resources</CardTitle>
+              <CardTitle className="text-lg">{demoLabel ? "Sample resources" : "Resources"}</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="flex list-disc flex-col gap-2 pl-5 text-base">

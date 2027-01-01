@@ -98,3 +98,36 @@ export function formatDate(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/**
+ * Fail-closed public page state: a configured/required database that
+ * cannot serve data shows this instead of sample content. `reason`
+ * comes from selectPublicData() and contains no env values.
+ */
+export function PublicDataUnavailable({
+  title,
+  reason,
+}: {
+  title: string;
+  reason: string;
+}) {
+  return (
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-display text-2xl font-medium">{title}</h1>
+        <p className="text-base text-muted-foreground">
+          This information is temporarily unavailable. Nothing sample or
+          placeholder is shown in its place.
+        </p>
+      </div>
+      <Card className="max-w-[760px] rounded-2xl">
+        <CardContent className="flex flex-col items-start gap-4 py-8">
+          <p className="text-sm text-muted-foreground">{reason}</p>
+          <Link href="/" className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}>
+            Back to the home page
+          </Link>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

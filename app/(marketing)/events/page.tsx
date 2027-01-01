@@ -15,8 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
-import { events } from "@/lib/sample-data";
+import { DemoBadge, EmptyState, PublicDataUnavailable, SampleNote, formatDate } from "@/components/site-blocks";
+import { loadPublicList } from "@/lib/public-data/load";
 import { pageMetadata } from "@/lib/site-metadata";
 
 export const metadata: Metadata = pageMetadata({
@@ -26,8 +26,19 @@ export const metadata: Metadata = pageMetadata({
   path: "/events",
 });
 
-export default function EventsPage() {
-  const rows = [...events].sort((a, b) => a.date.localeCompare(b.date));
+// Runtime env decides demo-sample vs unavailable (see
+// lib/public-data/load.ts), so this page must not be prerendered.
+export const dynamic = "force-dynamic";
+
+export default async function EventsPage() {
+  const result = await loadPublicList((repository, page, pageSize) =>
+    repository.listEvents({ page, pageSize }),
+  );
+  if (result.kind === "unavailable") {
+    return <PublicDataUnavailable title="Events" reason={result.reason} />;
+  }
+  const demoLabel = result.demoLabel;
+  const rows = [...result.items].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
@@ -37,7 +48,7 @@ export default function EventsPage() {
           Hackathons, project demo days and seminars. RSVP arrives in the
           pilot; for now, treat every date below as a placeholder.
         </p>
-        <SampleNote />
+        {demoLabel ? <SampleNote>{demoLabel}</SampleNote> : null}
       </div>
 
       {rows.length === 0 ? (
@@ -56,7 +67,7 @@ export default function EventsPage() {
                     <CalendarDays size={14} aria-hidden="true" />
                     {formatDate(e.date)}
                   </span>
-                  <DemoBadge />
+                  {demoLabel ? <DemoBadge /> : null}
                 </div>
                 <CardTitle className="text-lg">{e.title}</CardTitle>
                 <CardDescription className="flex flex-wrap items-center gap-1.5">

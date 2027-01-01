@@ -15,6 +15,7 @@ export {
 } from "./pagination.ts";
 export { createPostgresPublicDataRepository } from "./postgres-repository.ts";
 export { createSamplePublicDataRepository } from "./sample-repository.ts";
+export { loadPublicList, type PublicListResult } from "./load.ts";
 export {
   readPublicDataEnv,
   selectPublicData,
