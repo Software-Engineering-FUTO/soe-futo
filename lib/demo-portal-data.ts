@@ -9,6 +9,15 @@
 
 import type { Level } from "./sample-data";
 
+export interface Material {
+  id: string;
+  level: Level;
+  courseCode: string;
+  title: string;
+  kind: "Handout" | "Slides" | "Past questions" | "Reading list" | "Lab guide";
+  updated: string;
+}
+
 /** Sample course materials shown in the portal. Files are not real. */
 export const materials: Material[] = [
   { id: "m1", level: "100L", courseCode: "SEN101", title: "Sample: SEN101 course handout", kind: "Handout", updated: "2026-11-20" },
