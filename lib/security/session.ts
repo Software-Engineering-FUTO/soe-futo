@@ -27,8 +27,14 @@ import { isRole, type Principal } from "./roles.ts";
 /** HTTP-only cookie carrying the session token. */
 export const SESSION_COOKIE = "myases-session";
 
+/** HTTP-only cookie carrying the rotating refresh token (Phase 2 API). */
+export const REFRESH_COOKIE = "myases-refresh";
+
 /** spec/auth.md proposes a 15-minute session; refresh rotation is Phase 2. */
 export const SESSION_TTL_SECONDS = 15 * 60;
+
+/** spec/auth.md section 5: 30-day refresh lifetime (sliding on rotation). */
+export const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** Secrets shorter than this are treated as unconfigured (fail closed). */
 export const MIN_SESSION_SECRET_LENGTH = 32;
@@ -130,5 +136,16 @@ export function sessionCookieOptions(isProduction: boolean) {
     sameSite: "lax" as const,
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
+  };
+}
+
+/** Cookie attributes for the refresh cookie; mirrors the session cookie. */
+export function refreshCookieOptions(isProduction: boolean) {
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: REFRESH_TTL_SECONDS,
   };
 }

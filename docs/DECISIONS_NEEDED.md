@@ -12,10 +12,28 @@ voting, dues, SIWES/projects and events are **demo UI shells on sample
 data only**, now behind the Phase 0 fail-closed gate — anonymous
 visitors cannot open them, and `/login`/`/signup` are closed ("accounts
 not open yet", no credentials collected, no demo session). There are
-still no real accounts, no API route, and no screen reads or writes
-real records. Nothing in this branch may be presented, deployed or
-described as the real system; the deployed site must keep the closed
-login and the demo/sample labelling.
+still no real accounts: the Phase 2 auth core and API routes now exist
+in this branch (see below) but are unwired and fail closed, and no
+screen reads or writes real records. Nothing in this branch may be
+presented, deployed or described as the real system; the deployed site
+must keep the closed login and the demo/sample labelling.
+
+**Phase 2 auth API status (2027-01-01).** `POST
+/api/auth/{login,signup,verify,resend,refresh,logout,logout-all}` and
+`GET /api/auth/me` are wired in `app/api/auth/` on top of
+`lib/auth/http.ts` and the fail-closed factory in `lib/auth/factory.ts`.
+Because no database executor or email mailer is wired yet,
+`getAuthService()` returns null in deployment and every endpoint
+answers an honest 503 ("Accounts are not open yet.") — routes being
+present does not open accounts. Opening them still needs, in order:
+the Worker→PostgreSQL path (Hyperdrive or pooled driver) with a real
+`SqlExecutor` wired to `lib/auth/postgres-store.ts`, a real mailer
+satisfying `AuthMailer`, and the env/secrets in `.env.example`
+(`DATABASE_URL`, `AUTH_SESSION_SECRET` ≥ 32 chars,
+`EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`, `AUTH_SIGNUP_ENABLED=true`).
+Cookie-authenticated endpoints (refresh, logout, logout-all)
+additionally require the `x-myases-csrf` header echoing the
+`myases-csrf` cookie set at login/verify/refresh.
 
 Agents must not guess the decisions below. Each one changes schema,
 flows, copy or who is allowed to do what. Record each answer, who made
