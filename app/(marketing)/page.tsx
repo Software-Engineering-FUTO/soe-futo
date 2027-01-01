@@ -82,12 +82,12 @@ export default function LandingPage() {
               fetchPriority="high"
             />
           </Avatar>
-          <p className="font-mono text-sm font-medium uppercase tracking-widest text-gold">
-            MyASES
-          </p>
           <h1 className="max-w-[640px] font-display text-[36px] font-medium leading-[1.05] text-white md:text-display">
-            Software Engineering — FUTO
+            MyASES
           </h1>
+          <p className="max-w-[640px] text-lg font-medium text-white/90 md:text-xl">
+            Department of Software Engineering, FUTO
+          </p>
           <p className="w-fit rounded-md border border-gold px-2.5 py-1 text-sm font-medium text-gold">
             Demo site — everything below is sample data, not official notices
           </p>

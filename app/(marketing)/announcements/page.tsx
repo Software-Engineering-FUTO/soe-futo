@@ -22,12 +22,16 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoBadge, EmptyState, SampleNote, formatDate } from "@/components/site-blocks";
 import { LEVELS, announcements, type Level } from "@/lib/sample-data";
+import { paginate } from "@/lib/pagination";
 
 type Filter = Level | "All levels";
+
+const PAGE_SIZE = 4;
 
 export default function AnnouncementsPage() {
   const [level, setLevel] = useState<Filter>("All levels");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,6 +44,10 @@ export default function AnnouncementsPage() {
     );
   }, [level, query]);
 
+  // paginate() clamps the effective page, so a stale page number can never
+  // render an out-of-range slice when the filtered rows shrink.
+  const pagination = paginate(rows, page, PAGE_SIZE);
+
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
       <div className="flex flex-col gap-2">
@@ -50,7 +58,7 @@ export default function AnnouncementsPage() {
         <SampleNote />
       </div>
 
-      <Tabs value={level} onValueChange={(v) => setLevel(v as Filter)} className="w-full">
+      <Tabs value={level} onValueChange={(v) => { setLevel(v as Filter); setPage(1); }} className="w-full">
         <TabsList aria-label="Filter announcements by level" className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="All levels" className="min-h-10">All levels</TabsTrigger>
           {LEVELS.map((l) => (
@@ -63,7 +71,7 @@ export default function AnnouncementsPage() {
         <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder="Search sample notices"
           aria-label="Search notices"
           className="h-11 pl-9"
@@ -80,11 +88,12 @@ export default function AnnouncementsPage() {
           line="Sample: no notices match this filter."
           actionLabel="Clear search"
           actionHref="/announcements"
-          onAction={() => { setQuery(""); setLevel("All levels"); }}
+          onAction={() => { setQuery(""); setLevel("All levels"); setPage(1); }}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((a) => (
+        <>
+        <div className="grid gap-4 md:grid-cols-2">
+          {pagination.pageItems.map((a) => (
             <Card key={a.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex flex-wrap gap-2">
@@ -111,6 +120,45 @@ export default function AnnouncementsPage() {
             </Card>
           ))}
         </div>
+        <nav aria-label="Announcements pagination" className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={cn(buttonVariants({ variant: "outline" }), "h-10 px-3")}
+            aria-label="Go to previous page"
+            disabled={!pagination.hasPreviousPage}
+            onClick={() => setPage(pagination.page - 1)}
+          >
+            Previous
+          </button>
+          {pagination.pageNumbers.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={cn(
+                buttonVariants({ variant: n === pagination.page ? "default" : "outline" }),
+                "h-10 min-w-10 px-3",
+              )}
+              aria-label={`Go to page ${n}`}
+              aria-current={n === pagination.page ? "page" : undefined}
+              onClick={() => setPage(n)}
+            >
+              {n}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={cn(buttonVariants({ variant: "outline" }), "h-10 px-3")}
+            aria-label="Go to next page"
+            disabled={!pagination.hasNextPage}
+            onClick={() => setPage(pagination.page + 1)}
+          >
+            Next
+          </button>
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            Page {pagination.page} of {pagination.totalPages}
+          </p>
+        </nav>
+        </>
       )}
     </div>
   );
