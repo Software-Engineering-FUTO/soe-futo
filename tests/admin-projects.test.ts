@@ -334,8 +334,19 @@ test("content CRUD + moderation across kinds, with field validation", async () =
     code: "NOPE", title: "FAKE", level: "200L", units: 99, role: "admin",
   });
   assert.equal(bad.ok, false);
+  // Canonical Phase 7 schema: deadline required, levels non-empty.
+  const noDeadline = await service.createContent(admin, "dues_items", {
+    name: "FAKE dues", amountKobo: 500000, applicableLevels: ["200L"],
+  });
+  assert.equal(noDeadline.ok, false);
+  const noLevels = await service.createContent(admin, "dues_items", {
+    name: "FAKE dues", amountKobo: 500000, applicableLevels: [],
+    deadline: "2027-03-01T23:59:00Z",
+  });
+  assert.equal(noLevels.ok, false);
   const dues = await service.createContent(admin, "dues_items", {
     name: "FAKE dues", amountKobo: 500000, applicableLevels: ["200L", "300L"],
+    deadline: "2027-03-01T23:59:00Z",
   });
   assert.equal(dues.ok, true);
   if (dues.ok) {
@@ -352,6 +363,9 @@ test("content CRUD + moderation across kinds, with field validation", async () =
     assert.equal(published.ok && published.value.status, "published");
     const wrong = await service.decideContent(admin, "elections", election.value.id, "approve");
     assert.equal(wrong.ok, false);
+    // No 'closed' status in the canonical Phase 8 schema.
+    const close = await service.decideContent(admin, "elections", election.value.id, "close" as never);
+    assert.equal(close.ok, false);
   }
 });
 
@@ -461,4 +475,32 @@ test("migration 0005 declares Phase 5/6 schema without ballots or payments", () 
     "amount_kobo",
   ]) assert.ok(sql.includes(needle), needle);
   assert.ok(!/CREATE TABLE IF NOT EXISTS (ballots|dues_payments|receipts)/.test(sql));
+});
+
+test("migration 0006 reconciles shell tables to canonical 0007/0008", () => {
+  const sql = readFileSync(
+    new URL("../lib/db/migrations/0006_reconcile_dues_elections.sql", import.meta.url), "utf8");
+  for (const needle of [
+    "ADD COLUMN IF NOT EXISTS is_active",
+    "ADD COLUMN IF NOT EXISTS description",
+    "ADD COLUMN IF NOT EXISTS rules",
+    "ADD COLUMN IF NOT EXISTS results_published_at",
+    "ADD COLUMN IF NOT EXISTS voided_at",
+    "ADD COLUMN IF NOT EXISTS eligibility_level",
+    "ADD COLUMN IF NOT EXISTS sort_order",
+    "ADD COLUMN IF NOT EXISTS withdrawn_at",
+    "DROP COLUMN IF EXISTS status",
+    "DROP COLUMN IF EXISTS published_rules",
+    "DROP COLUMN IF EXISTS full_name",
+    "status IN ('draft', 'published', 'voided')",
+    "cardinality(applicable_levels) >= 1",
+    "ALTER COLUMN deadline SET NOT NULL",
+    "election_offices_title_unique",
+  ]) assert.ok(sql.includes(needle), needle);
+  // Admin repository must query the canonical columns, not the shell.
+  const repo = readFileSync(
+    new URL("../lib/admin-projects/postgres-repository.ts", import.meta.url), "utf8");
+  assert.ok(repo.includes('publishedRules: "rules"'));
+  assert.ok(repo.includes("is_active"));
+  assert.ok(!repo.includes("published_rules"));
 });

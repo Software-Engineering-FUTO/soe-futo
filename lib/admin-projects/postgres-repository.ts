@@ -5,7 +5,9 @@
  */
 
 /**
- * PostgreSQL adapter for Phase 5/6 (migrations 0002-0005).
+ * PostgreSQL adapter for Phase 5/6 (migrations 0002-0006; dues and
+ * elections use the canonical Phase 7/8 schema from 0007/0008 as
+ * reconciled by 0006: dues_items.is_active, elections.rules).
  * Driver-agnostic like the Phase 2/4 adapters: the caller supplies a
  * SqlExecutor; every value is a bound parameter and table/column names
  * come only from the allowlisted maps below, never from request input.
@@ -106,6 +108,11 @@ interface KindConfig {
   /** service field -> column */
   columns: Record<string, string>;
   createStatus: string;
+  /** SELECT list; dues_items derives its status text from is_active. */
+  selectSql?: string;
+  /** Column/value written on create when status is not a plain column. */
+  createCol?: string;
+  createValue?: string | boolean;
 }
 
 const KINDS: Record<ContentKind, KindConfig> = {
@@ -137,12 +144,18 @@ const KINDS: Record<ContentKind, KindConfig> = {
   elections: {
     table: "elections", statusCol: "status", authorCol: "created_by", levelCol: null,
     titleCol: "title", searchCols: ["title"], createStatus: "draft",
-    columns: { title: "title", description: "description", publishedRules: "published_rules", opensAt: "opens_at", closesAt: "closes_at" },
+    columns: { title: "title", description: "description", publishedRules: "rules", opensAt: "opens_at", closesAt: "closes_at" },
   },
   dues_items: {
-    table: "dues_items", statusCol: "status", authorCol: "created_by", levelCol: null,
+    // Canonical 0007 schema has no status column: active/archived is
+    // is_active. The admin API keeps the status text, derived here.
+    table: "dues_items",
+    statusCol: "(CASE WHEN is_active THEN 'active' ELSE 'archived' END)",
+    authorCol: "created_by", levelCol: null,
     titleCol: "name", searchCols: ["name"], createStatus: "active",
-    columns: { name: "name", amountKobo: "amount_kobo", applicableLevels: "applicable_levels", deadline: "deadline", paymentInstructions: "payment_instructions" },
+    selectSql: "*, CASE WHEN is_active THEN 'active' ELSE 'archived' END AS status",
+    createCol: "is_active", createValue: true,
+    columns: { name: "name", description: "description", amountKobo: "amount_kobo", applicableLevels: "applicable_levels", deadline: "deadline", paymentInstructions: "payment_instructions" },
   },
   staff: {
     table: "staff", statusCol: "approval_status", authorCol: null, levelCol: null,
@@ -195,7 +208,6 @@ const DECISIONS: Record<ContentAction, { from: string[]; to: string }> = {
   reject: { from: ["pending"], to: "rejected" },
   revert: { from: ["approved"], to: "reverted" },
   publish: { from: ["draft"], to: "published" },
-  close: { from: ["published"], to: "closed" },
   activate: { from: ["archived"], to: "active" },
   archive: { from: ["active"], to: "archived" },
 };
@@ -243,7 +255,8 @@ export function createPostgresAdminProjectsRepository(
   executor: SqlExecutor,
 ): AdminProjectsRepository {
   async function getContentRow(kind: ContentKind, id: string): Promise<Row | null> {
-    const rows = await executor.query<Row>(`SELECT * FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+    const cfg = KINDS[kind];
+    const rows = await executor.query<Row>(`SELECT ${cfg.selectSql ?? "*"} FROM ${cfg.table} WHERE id = $1`, [id]);
     return rows[0] ?? null;
   }
 
@@ -375,7 +388,7 @@ export function createPostgresAdminProjectsRepository(
       const countRows = await executor.query<Row>(`SELECT COUNT(*)::int AS total FROM ${cfg.table} ${whereSql}`, params);
       const order = query.deletedOnly ? "deleted_at DESC, id DESC" : "created_at DESC, id DESC";
       const rows = await executor.query<Row>(
-        `SELECT * FROM ${cfg.table} ${whereSql} ORDER BY ${order} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        `SELECT ${cfg.selectSql ?? "*"} FROM ${cfg.table} ${whereSql} ORDER BY ${order} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, page.pageSize, page.offset],
       );
       return paged(rows.map((r) => mapContent(kind, r)), num(countRows[0]?.total), page);
@@ -389,8 +402,8 @@ export function createPostgresAdminProjectsRepository(
     async createContent(kind, fields, authorId, audit) {
       const cfg = KINDS[kind];
       return executor.transaction(async (tx) => {
-        const cols: string[] = [cfg.statusCol];
-        const params: unknown[] = [cfg.createStatus];
+        const cols: string[] = [cfg.createCol ?? cfg.statusCol];
+        const params: unknown[] = [cfg.createValue ?? cfg.createStatus];
         for (const [field, col] of Object.entries(cfg.columns)) {
           if (field in fields) { cols.push(col); params.push(fields[field]); }
         }
@@ -399,7 +412,7 @@ export function createPostgresAdminProjectsRepository(
         const placeholders = params.map((_, i) => `$${i + 1}`).join(", ");
         try {
           const rows = await tx.query<Row>(
-            `INSERT INTO ${cfg.table} (${cols.join(", ")}) VALUES (${placeholders}) RETURNING *`, params,
+            `INSERT INTO ${cfg.table} (${cols.join(", ")}) VALUES (${placeholders}) RETURNING ${cfg.selectSql ?? "*"}`, params,
           );
           await insertAudit(tx, { ...audit, targetId: str(rows[0].id) });
           return mapContent(kind, rows[0]);
@@ -419,7 +432,7 @@ export function createPostgresAdminProjectsRepository(
           if (field in fields) { params.push(fields[field]); sets.push(`${col} = $${params.length}`); }
         }
         const rows = await tx.query<Row>(
-          `UPDATE ${cfg.table} SET ${sets.join(", ")} WHERE id = $1 AND deleted_at IS NULL RETURNING *`, params,
+          `UPDATE ${cfg.table} SET ${sets.join(", ")} WHERE id = $1 AND deleted_at IS NULL RETURNING ${cfg.selectSql ?? "*"}`, params,
         );
         if (!rows[0]) throw new AdminConflictError("not_found");
         await insertAudit(tx, audit);
@@ -431,8 +444,13 @@ export function createPostgresAdminProjectsRepository(
       const cfg = KINDS[kind];
       const decision = DECISIONS[action];
       return executor.transaction(async (tx) => {
-        const sets: string[] = [`${cfg.statusCol} = $2`, "updated_at = NOW()"];
-        const params: unknown[] = [id, decision.to];
+        // dues_items activate/archive flips is_active (0007); every
+        // other kind writes its status column.
+        const duesToggle = kind === "dues_items" && (action === "activate" || action === "archive");
+        const sets: string[] = duesToggle
+          ? ["is_active = $2", "updated_at = NOW()"]
+          : [`${cfg.statusCol} = $2`, "updated_at = NOW()"];
+        const params: unknown[] = [id, duesToggle ? action === "activate" : decision.to];
         const add = (clause: string, value: unknown) => { params.push(value); sets.push(clause.replace("?", `$${params.length}`)); };
         if (action === "approve" && kind !== "timetable") {
           add("approved_by = ?", actorId); add("approved_at = ?", at.toISOString());
@@ -451,11 +469,15 @@ export function createPostgresAdminProjectsRepository(
           add("reverted_by = ?", actorId); add("reverted_at = ?", at.toISOString());
           add("updated_by = ?", actorId); sets.push("revision = revision + 1");
         }
-        params.push(decision.from);
+        params.push(duesToggle ? action === "archive" : decision.from);
         const rows = await tx.query<Row>(
-          `UPDATE ${cfg.table} SET ${sets.join(", ")}
-            WHERE id = $1 AND deleted_at IS NULL AND ${cfg.statusCol} = ANY($${params.length}::text[])
-            RETURNING *`,
+          duesToggle
+            ? `UPDATE ${cfg.table} SET ${sets.join(", ")}
+                WHERE id = $1 AND deleted_at IS NULL AND is_active = $${params.length}
+                RETURNING ${cfg.selectSql ?? "*"}`
+            : `UPDATE ${cfg.table} SET ${sets.join(", ")}
+                WHERE id = $1 AND deleted_at IS NULL AND ${cfg.statusCol} = ANY($${params.length}::text[])
+                RETURNING ${cfg.selectSql ?? "*"}`,
           params,
         );
         if (!rows[0]) {
@@ -473,7 +495,7 @@ export function createPostgresAdminProjectsRepository(
         const rows = await tx.query<Row>(
           `UPDATE ${cfg.table}
               SET deleted_at = ${deleted ? "NOW()" : "NULL"}, updated_at = NOW()
-            WHERE id = $1 AND deleted_at IS ${deleted ? "NULL" : "NOT NULL"} RETURNING *`,
+            WHERE id = $1 AND deleted_at IS ${deleted ? "NULL" : "NOT NULL"} RETURNING ${cfg.selectSql ?? "*"}`,
           [id],
         );
         if (!rows[0]) {

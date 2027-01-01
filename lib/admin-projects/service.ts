@@ -259,11 +259,15 @@ const CONTENT_FIELDS: Record<ContentKind, Record<string, FieldSpec>> = {
     closesAt: { kind: "date", label: "closing date and time" },
   },
   dues_items: {
+    // Canonical Phase 7 schema (0007, reconciled by 0006): deadline is
+    // NOT NULL and applicable_levels must be non-empty, so both are
+    // required here instead of failing at the database.
     name: { kind: "string", label: "the dues item name", max: 200 },
+    description: { kind: "optString", label: "the description", max: 2000 },
     amountKobo: { kind: "money", label: "the amount" },
     applicableLevels: { kind: "levels", label: "the applicable levels" },
-    deadline: { kind: "optDate", label: "deadline" },
-    paymentInstructions: { kind: "optString", label: "the payment instructions", max: 2000 },
+    deadline: { kind: "date", label: "deadline" },
+    paymentInstructions: { kind: "optString", label: "the payment instructions", max: 4000 },
   },
   staff: {
     fullName: { kind: "string", label: "the full name", max: 160 },
@@ -331,7 +335,8 @@ function validateContentFields(
       }
       case "levels": {
         const levels = stringList(errors, key, value, spec.label, 5, 4);
-        if (levels.some((l) => !isLevel(l))) errors[key] = "Choose levels from 100L–500L.";
+        if (levels.length === 0) errors[key] = "Choose at least one level (100L–500L).";
+        else if (levels.some((l) => !isLevel(l))) errors[key] = "Choose levels from 100L–500L.";
         else fields[key] = levels;
         break;
       }
@@ -393,7 +398,10 @@ const ACTIONS_BY_KIND: Record<ContentKind, readonly ContentAction[]> = {
   events: ["approve", "reject"],
   staff: ["approve", "reject"],
   timetable: ["approve", "revert"],
-  elections: ["publish", "close"],
+  // Canonical Phase 8 schema has no 'closed' status: voting ends at
+  // closes_at, then results are published (or the election is voided
+  // with a reason) through the dues-voting module.
+  elections: ["publish"],
   dues_items: ["activate", "archive"],
 };
 

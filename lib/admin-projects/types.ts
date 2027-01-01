@@ -103,7 +103,8 @@ export function isContentKind(value: unknown): value is ContentKind {
 }
 
 /** Kinds moderated by approve/reject (others: timetable approve/revert,
- * elections publish/close, dues_items activate/archive). */
+ * elections publish (no 'closed' in the canonical Phase 8 schema),
+ * dues_items activate/archive via is_active). */
 export const APPROVAL_KINDS: readonly ContentKind[] = [
   "courses",
   "announcements",
@@ -117,7 +118,6 @@ export type ContentAction =
   | "reject"
   | "revert"
   | "publish"
-  | "close"
   | "activate"
   | "archive";
 
