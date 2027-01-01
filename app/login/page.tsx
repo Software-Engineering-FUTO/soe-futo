@@ -5,14 +5,21 @@
  */
 
 import type { Metadata } from "next";
-import { AuthClosed } from "@/components/auth-closed";
+import { AuthShell, LoginForm } from "@/components/auth-forms";
 
 export const metadata: Metadata = {
   title: "Student log in — Software Engineering, FUTO",
   description:
-    "Student accounts are not open yet. Sign-up will be checked against the department class list and verified by email.",
+    "Log in to MyASES with your email and password. Accounts are checked against the department class list and verified by email.",
 };
 
 export default function LoginPage() {
-  return <AuthClosed mode="login" />;
+  return (
+    <AuthShell
+      title="Student log in"
+      description="Log in with the email and password you signed up with."
+    >
+      <LoginForm />
+    </AuthShell>
+  );
 }
